@@ -34,7 +34,7 @@ while True:
 
     elif stage == 1 and sit_time >= STAGE2:
         print("stage 2: play pose")
-        do_action("stretch_oneself", 2)
+        do_action("stretch_oneself", 5)
         stage = 2
 
     elif stage == 2 and sit_time >= STAGE3:
