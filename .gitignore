@@ -1,0 +1,12 @@
+# 개인용 (팀 공유 안 함)
+09_포트폴리오/
+_프롬프트/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# 시스템 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
