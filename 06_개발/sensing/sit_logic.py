@@ -48,7 +48,8 @@ class SitJudge:
                 self.reset()
                 return events
 
-        if self.sit_start is not None and self.stage < len(self.stage_times):
+        # nag only when the owner is actually there
+        if face_seen and self.stage < len(self.stage_times):
             if self.sit_time(now) >= self.stage_times[self.stage]:
                 events.append("stage%d_%s" % (self.stage + 1, STAGE_NAMES[self.stage]))
                 self.stage += 1
