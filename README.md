@@ -93,3 +93,80 @@ flowchart LR
 | 왜 이렇게 결정했나 | [의사결정로그](02_관리/의사결정로그.md) |
 | 무엇이 실패했고 어떻게 고쳤나 | [테스트기록](07_테스트/테스트기록.md) |
 | 운영 규칙·원본 자료 | [00_운영](00_운영/) |
+
+&nbsp;
+
+## 7. 역할 분담
+
+| 이름 | 담당 | 폴더 | GitHub |
+| --- | --- | --- | --- |
+| 강채연 (팀장) | PM, 검증·테스트, 발표 | `01_기획/`, `02_관리/`, `07_테스트/`, `08_최종제출/` | @lil-kangi |
+| 조아람 | 감지·판단 개발 (얼굴 인식, 조르기 로직) | `06_개발/control/`, `06_개발/vision/` | @maraoj1004-collab |
+| 문유나 | 동작·표현 개발 (동작, 소리, 표정) | `06_개발/motion/`, `06_개발/sound/` | @una8860-rgb |
+
+- 할 일·마감 → [역할분담서](02_관리/역할분담서.md)
+
+&nbsp;
+
+## 8. 폴더 구조
+
+```
+README.md          프로젝트 설명서 (지금 보는 파일)
+AGENTS.md          팀 공통 규칙 (사람 + AI 도구)
+CLAUDE.md          Claude Code 지침 (AGENTS.md를 읽게 함)
+.github/           폴더 담당자(CODEOWNERS), PR 체크리스트
+00_운영/           운영 규칙, 일정, 활동일지          ← 활동일지는 돌아가며
+01_기획/           기획서, 요구사항, 시연 시나리오     ← 채연
+02_관리/           WBS, 역할분담서, 의사결정로그, 리스크 ← 채연
+03_회의록/         회의록                            ← 돌아가며
+04_멘토링/         멘토링 기록                        ← 돌아가며
+05_설계/           시스템 구성도, 동작·소리 설계       ← 아람, 유나
+06_개발/
+  control/         조르기 로직                        ← 아람
+  vision/          얼굴 인식                          ← 아람
+  motion/          동작 파일                          ← 유나
+  sound/           소리·표정                          ← 유나
+07_테스트/         테스트 기록, 실패·개선 기록          ← 채연
+08_최종제출/       발표 자료, 결과보고서, 시연 영상     ← 채연
+```
+
+&nbsp;
+
+## 9. 작업 규칙
+
+1. **내 담당 폴더만 고친다**
+2. 함께 쓰는 문서(기획서, 요구사항정의서, WBS, 역할분담서)는 PR로 합의한 뒤 고친다
+3. **main에 바로 올리지 않는다**: 내 브랜치 → PR → 1명 승인 → 합치기
+4. 작업 시작 전에 항상 main 최신 내용을 받는다
+5. 코드에 한글을 쓰지 않는다 (MechDog에 올릴 때 에러)
+6. 비밀번호, 영상 같은 큰 파일은 올리지 않는다 → 구글 드라이브
+
+- 전체 규칙 → [AGENTS.md](AGENTS.md)
+
+&nbsp;
+
+## 10. Git 작업 순서
+
+```bash
+# 처음 한 번
+git clone https://github.com/lil-kangi/physicalAI-main-project.git
+cd physicalAI-main-project
+
+# 작업할 때마다
+git checkout main
+git pull origin main
+git checkout -b add-motion              # add-작업내용
+
+# ... 내 폴더에서 작업 ...
+git add 06_개발/motion
+git commit -m "엎드림, 놀자 자세 동작 파일 추가"
+git push origin add-motion
+# → GitHub에서 Pull Request 만들기 → 팀원 1명 승인 → 합치기
+```
+
+&nbsp;
+
+## 11. AI 도구를 쓸 때
+
+- Claude Code 등은 `CLAUDE.md` → `AGENTS.md`를 자동으로 읽고 팀 규칙을 따른다
+- 개인 메모는 `CLAUDE.local.md`에 → git에 올라가지 않음

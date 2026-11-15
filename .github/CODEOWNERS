@@ -1,0 +1,9 @@
+# 폴더별 담당자: PR이 열리면 담당자에게 자동으로 검토 요청이 갑니다.
+# 기본 (공용 문서): 팀장
+*                       @lil-kangi
+
+# 개발
+/06_개발/control/       @maraoj1004-collab
+/06_개발/vision/        @maraoj1004-collab
+/06_개발/motion/        @una8860-rgb
+/06_개발/sound/         @una8860-rgb
