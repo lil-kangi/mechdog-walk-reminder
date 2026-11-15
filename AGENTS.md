@@ -37,13 +37,14 @@
 
 ```mermaid
 flowchart LR
-  A[git pull<br>main 최신으로] --> B[내 브랜치 만들기<br>add-작업내용] --> C[작업·커밋] --> D[push] --> E[PR 만들기] --> F[1명 승인] --> G[main에 합치기]
+  A[git pull<br>main 최신으로] --> B[내 브랜치 만들기<br>add-작업내용] --> C[작업·커밋] --> D[push] --> E[PR 만들기] --> F[팀장 승인] --> G[main에 합치기]
 ```
 
 - 작업 시작 전에 항상 `git pull origin main`
 - 브랜치 이름: `add-작업내용` (예: `add-motion`, `add-nag-timer`)
 - 커밋 메시지: 무엇을 했는지 한국어 한 줄 (예: `엎드림, 놀자 자세 동작 파일 추가`)
-- PR은 팀원 1명이 보고 승인한 뒤 합친다
+- PR은 팀장(강채연)이 보고 승인한 뒤 합친다
+- 저장소가 비공개라 main 보호 설정은 못 씀 → 이 규칙은 서로 약속으로 지킨다
 
 &nbsp;
 

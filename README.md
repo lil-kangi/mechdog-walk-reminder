@@ -136,7 +136,7 @@ CLAUDE.md          Claude Code 지침 (AGENTS.md를 읽게 함)
 
 1. **내 담당 폴더만 고친다**
 2. 함께 쓰는 문서(기획서, 요구사항정의서, WBS, 역할분담서)는 PR로 합의한 뒤 고친다
-3. **main에 바로 올리지 않는다**: 내 브랜치 → PR → 1명 승인 → 합치기
+3. **main에 바로 올리지 않는다**: 내 브랜치 → PR → 팀장 승인 → 합치기
 4. 작업 시작 전에 항상 main 최신 내용을 받는다
 5. 코드에 한글을 쓰지 않는다 (MechDog에 올릴 때 에러)
 6. 비밀번호, 영상 같은 큰 파일은 올리지 않는다 → 구글 드라이브
@@ -161,7 +161,7 @@ git checkout -b add-motion              # add-작업내용
 git add 06_개발/motion
 git commit -m "엎드림, 놀자 자세 동작 파일 추가"
 git push origin add-motion
-# → GitHub에서 Pull Request 만들기 → 팀원 1명 승인 → 합치기
+# → GitHub에서 Pull Request 만들기 → 팀장 승인 → 합치기
 ```
 
 &nbsp;
