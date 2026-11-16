@@ -25,7 +25,7 @@
 
 ### MechDog에서 실행
 
-1. 카메라(ESP32-S3 비전 모듈)를 4핀 케이블로 MechDog의 IIC 1번 포트에 꽂는다.
+1. 카메라(ESP32-S3 비전 모듈)를 4핀 케이블로 MechDog 몸통 **1번 칸**에 꽂는다 (코드에서는 `IIC(2)`).
 2. 먼저 [vision/face_test.py](../vision/README.md)로 얼굴이 잡히는지 확인한다.
 3. 편집기에서 `sit_dog.py`를 열고 Download and Run(여섯 번째 아이콘)을 누른다.
 4. `UNIT = 1`이면 카메라 앞에 25초 앉아 있을 때 첫 조르기가 나온다.
