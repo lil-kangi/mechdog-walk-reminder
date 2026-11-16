@@ -89,6 +89,34 @@ cam_iic = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
 
 &nbsp;
 
+## 다른 MechDog 카메라에 넣기 (집에서, 크롬만으로)
+
+Arduino IDE 없이 웹 도구로 넣는 방법. 한 대에 5분 정도.
+
+| 준비물 | 내용 |
+| --- | --- |
+| 파일 | `mechdog_camera_face_0x0.bin` (약 1MB, 조아람이 카톡·구글 드라이브로 전달) |
+| 브라우저 | 크롬 또는 엣지 (다른 브라우저는 안 됨) |
+| 케이블 | C타입 USB 케이블 (MechDog에 쓰던 것) |
+
+1. MechDog 전원을 끄고, 머리 위 카메라 상자에서 **4핀 케이블을 뺀다**.
+2. USB 케이블을 **카메라 상자의 C타입 포트**에 꽂고 PC에 연결한다 (MechDog 몸통 아님).
+3. 크롬에서 <https://espressif.github.io/esptool-js/> 를 연다.
+4. **Baudrate**를 `115200`으로 바꾼다 (빠른 속도는 데이터가 깨질 수 있음).
+5. **Connect**를 누르고 목록에서 `USB-SERIAL CH340 (COM숫자)`를 골라 연결한다.
+   - 아래 글자 창에 `ESP32-S3`가 보이면 맞게 연결된 것
+   - `ESP32`만 보이면 MechDog 몸통에 꽂은 것 → 2번으로 돌아가기
+6. **Flash Address**가 `0x0`인지 확인하고, 파일 선택에서 `mechdog_camera_face_0x0.bin`을 고른다.
+7. **Program**을 누르고 끝날 때까지 기다린다 (1~2분). **Erase Flash는 누르지 않는다.**
+8. 끝나면 **Disconnect**를 누르고 USB를 뺀다.
+9. 4핀 케이블을 카메라 상자와 몸통 **1번 칸**에 다시 꽂는다.
+10. `face_test.py`를 실행해서 `FACE`, `no face`가 나오면 성공.
+
+- 화면이 설명과 다르거나 에러가 나면 화면을 캡처해서 조아람에게 보낸다.
+- 파일 내용: `FaceDetection.ino`를 위 설정(2.0.11, OPI PSRAM)으로 컴파일하고 bootloader·partitions·app을 하나로 합친 것 (주소 0x0부터).
+
+&nbsp;
+
 ## 참고 자료
 
 - [MechDog 위키 9.4 Face Detection](https://wiki.hiwonder.com/projects/MechDog/en/latest/docs/9.IOT_Expanded_Lesson.html)
