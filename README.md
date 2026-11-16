@@ -150,8 +150,8 @@ CLAUDE.md          Claude Code 지침 (AGENTS.md를 읽게 함)
 
 ```bash
 # 처음 한 번
-git clone https://github.com/lil-kangi/physicalAI-main-project.git
-cd physicalAI-main-project
+git clone https://github.com/lil-kangi/mechdog-walk-reminder.git
+cd mechdog-walk-reminder
 
 # 작업할 때마다
 git checkout main
