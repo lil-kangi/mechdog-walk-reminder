@@ -4,13 +4,15 @@ import Hiwonder_IIC
 from HW_MechDog import MechDog
 
 # ESP32-S3 vision module
-# body slot 1 = IIC(2), body slot 2 = IIC(1). Camera is in slot 1.
-CAM_IIC = 2
+# Body slot number (printed on MechDog) -> number for Hiwonder_IIC.IIC()
+# They are swapped: slot 1 = IIC(2), slot 2 = IIC(1)
+SLOT_TO_IIC = {1: 2, 2: 1}
+CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 mechdog = MechDog()
-cam_iic = Hiwonder_IIC.IIC(CAM_IIC)
+cam_iic = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
 time.sleep(2)
 
 def read_face():
