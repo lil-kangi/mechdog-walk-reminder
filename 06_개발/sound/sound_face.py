@@ -19,6 +19,7 @@ SCENES = {
 "hand": (6, "closed"),
 "stretch": (5, "squeeze"),
 "welcome": (3, "smile"),
+"battery": (1, "tired"),
 }
 
 i2c1 = Hiwonder_IIC.IIC(1)
