@@ -1,7 +1,13 @@
-# MechDog: face camera + sitting judge + nag actions (one file).
+# MechDog: face camera + ultrasonic hand + sitting judge + actions (one file).
 # Upload this file alone with Hiwonder Python Editor.
-# SitJudge below is a COPY of sit_logic.py (tested on PC with sim_pc.py).
+# The judge part below is a COPY of sit_logic.py (tested on PC with sim_pc.py).
 # If you change the rules, change both files.
+#
+# State flow (requirements FR-001 to FR-008):
+#   IDLE --face--> SITTING --25/30/32--> NAGGING --hand 2s (once)--> WAITING 15 --> NAGGING
+#                                          |  `-- keep ignoring --> SULKING
+#                                          `-- face gone 30s --> STRETCH (together) --face--> GREET --> SITTING
+#   SITTING --face gone 30s (before nagging)--> IDLE (no reaction)
 
 import time
 import struct
@@ -12,12 +18,6 @@ from HW_MechDog import MechDog
 # 1 = test (seconds), 60 = real (minutes)
 UNIT = 1
 
-# got up: face not seen for more than 30 seconds (always seconds)
-AWAY_RESET = 30
-STAGE_TIMES = [25 * UNIT, 30 * UNIT, 32 * UNIT, 45 * UNIT]
-STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
-
-# ESP32-S3 vision module
 # Body slot number (printed on MechDog) -> number for Hiwonder_IIC.IIC()
 # They are swapped: slot 1 = IIC(2), slot 2 = IIC(1)
 SLOT_TO_IIC = {1: 2, 2: 1}
@@ -25,51 +25,133 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
+HAND_CM = 10    # hand closer than this to the ultrasonic eyes = hand
+WALK_S = 2      # stage 3 walk time. 2 s = about 30 cm, 1 s = about 20 cm (11/18)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
+AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
+HAND_HOLD = 2            # hand in front of the ultrasonic this long -> "wait" (seconds)
+STAGE_TIMES = [25 * UNIT, 30 * UNIT, 32 * UNIT, 45 * UNIT]
+STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
+WAIT_TIME = 15 * UNIT
+
+IDLE = "IDLE"
+SITTING = "SITTING"        # counting, not nagging yet
+NAGGING = "NAGGING"        # stage 1..3
+WAITING = "WAITING"        # owner asked to wait (hand)
+SULKING = "SULKING"        # stage 4
+AWAY = "AWAY"              # owner got up while nagging, waiting for return
+
+
 class SitJudge:
-    def __init__(self, away_reset=AWAY_RESET, stage_times=STAGE_TIMES):
-        self.away_reset = away_reset
-        self.stage_times = stage_times
+    def __init__(self, unit=UNIT):
+        self.stage_times = [t * unit // UNIT for t in STAGE_TIMES]
+        self.wait_time = WAIT_TIME * unit // UNIT
         self.reset()
 
     def reset(self):
+        self.state = IDLE
         self.sit_start = None
         self.last_seen = None
         self.stage = 0
+        self.paused = 0          # seconds spent waiting (not counted as sitting)
+        self.wait_used = False
+        self.wait_start = None
+        self.hand_start = None
+        self.hand_ignored = False
 
     def sit_time(self, now):
         if self.sit_start is None:
             return 0
-        return now - self.sit_start
+        t = now - self.sit_start - self.paused
+        if self.state == WAITING:
+            t -= now - self.wait_start
+        return t
 
-    def update(self, face_seen, now):
+    def _start_sitting(self, now, events):
+        self.reset()
+        self.state = SITTING
+        self.sit_start = now
+        self.last_seen = now
+        events.append("sit_start")
+
+    def _hand(self, hand_near, now):
+        # True once when the hand has been held for HAND_HOLD seconds
+        if not hand_near:
+            self.hand_start = None
+            self.hand_ignored = False
+            return False
+        if self.hand_start is None:
+            self.hand_start = now
+        return now - self.hand_start >= HAND_HOLD
+
+    def update(self, face_seen, hand_near, now):
         events = []
 
+        # ---- nobody yet / came back ----
+        if self.state == IDLE:
+            if face_seen:
+                self._start_sitting(now, events)
+            return events
+
+        if self.state == AWAY:
+            if face_seen:
+                events.append("greet")              # FR-005
+                self._start_sitting(now, events)
+            return events
+
+        # ---- waiting (hand) ----
+        # The dog lies down while waiting, so the camera cannot see the face.
+        # Do not judge "got up" while waiting.
+        if self.state == WAITING:
+            if now - self.wait_start >= self.wait_time:
+                self.paused += now - self.wait_start
+                self.wait_start = None
+                self.last_seen = now
+                self.state = NAGGING
+                events.append("wait_end")
+            return events
+
+        # ---- owner is (or was just) at the desk ----
         if face_seen:
-            if self.sit_start is None:
-                self.sit_start = now
-                events.append("sit_start")
             self.last_seen = now
-
-        elif self.sit_start is not None:
-            if now - self.last_seen >= self.away_reset:
-                events.append("got_up")
+        elif now - self.last_seen >= AWAY_RESET:
+            if self.state == SITTING:
+                events.append("got_up_quiet")       # FR-006: no reaction
                 self.reset()
-                return events
+            else:
+                events.append("stretch_together")   # FR-004
+                self.reset()
+                self.state = AWAY
+            return events
 
-        # nag only when the owner is actually there
+        # ---- hand only while nagging (sulking is nagging too) ----
+        if self.state in (NAGGING, SULKING) and self._hand(hand_near, now):
+            if not self.wait_used:
+                self.wait_used = True
+                self.state = WAITING
+                self.wait_start = now
+                self.hand_start = None
+                events.append("wait_start")         # FR-003
+                return events
+            if not self.hand_ignored:
+                self.hand_ignored = True
+                events.append("hand_ignored")       # second time: keep nagging
+
+        # ---- stages (only when the owner is actually there) ----
         if face_seen and self.stage < len(self.stage_times):
             if self.sit_time(now) >= self.stage_times[self.stage]:
                 events.append("stage%d_%s" % (self.stage + 1, STAGE_NAMES[self.stage]))
                 self.stage += 1
+                self.state = SULKING if self.stage == len(self.stage_times) else NAGGING
 
         return events
 
 
 # ---------------- hardware ----------------
 mechdog = MechDog()
-cam_iic = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
+cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
+sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic
 time.sleep(2)
 mechdog.set_default_pose()
 time.sleep(1)
@@ -81,7 +163,7 @@ def read_face():
     # True if a face is seen
     global cam_error_shown
     try:
-        rec = cam_iic.readfrom_mem(ESP32CAM_ADDR, ESP32CAM_FACE, 4)
+        rec = cam.readfrom_mem(ESP32CAM_ADDR, ESP32CAM_FACE, 4)
     except Exception as e:
         if not cam_error_shown:
             print("camera read error:", e)
@@ -93,6 +175,15 @@ def read_face():
     return w > 0
 
 
+def read_hand():
+    # True if something is very close to the ultrasonic eyes
+    try:
+        d = sonar.getDistance()
+    except Exception:
+        return False
+    return 0 < d < HAND_CM
+
+
 def do_action(name, wait):
     mechdog.set_default_pose(duration = 500)
     time.sleep(1)
@@ -100,6 +191,7 @@ def do_action(name, wait):
     time.sleep(wait)
 
 
+# Actions are placeholders until Yuna's 6 motions are ready (11/20).
 def on_event(ev):
     print(ev)
     if ev == "stage1_look":
@@ -110,30 +202,39 @@ def on_event(ev):
         mechdog.set_default_pose(duration = 500)
         time.sleep(1)
         mechdog.move(80, 0)
-        time.sleep(2)
+        time.sleep(WALK_S)
         mechdog.move(0, 0)
         do_action("handshake", 4)
     elif ev == "stage4_sulk":
         do_action("go_prone", 2)
-    elif ev == "got_up":
+    elif ev == "wait_start":
+        do_action("go_prone", 2)            # lie down and wait
+    elif ev == "wait_end":
+        do_action("nodding_motion", 2)      # nag again
+    elif ev == "stretch_together":
+        do_action("stretch_oneself", 5)
+    elif ev == "greet":
+        do_action("handshake", 4)
+    elif ev == "got_up_quiet":
         mechdog.set_default_pose(duration = 500)
         time.sleep(1)
 
 
 # ---------------- main loop ----------------
-judge = SitJudge()
+judge = SitJudge(unit = UNIT)
 last_seen_print = None
 print("sit_dog start")
 
 while True:
     now = time.time()
     face = read_face()
+    hand = read_hand()
 
     if face != last_seen_print:
-        print("face" if face else "no face", " sit =", int(judge.sit_time(now)))
+        print("face" if face else "no face", " state =", judge.state, " sit =", int(judge.sit_time(now)))
         last_seen_print = face
 
-    for ev in judge.update(face, now):
+    for ev in judge.update(face, hand, now):
         on_event(ev)
 
     time.sleep(0.2)
