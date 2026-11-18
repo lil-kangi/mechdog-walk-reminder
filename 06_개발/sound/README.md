@@ -6,4 +6,60 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| | |
+| `sound_face.py` | 소리 재생, 표정 띄우기, 장면별 소리+표정을 한 줄로 부르기 |
+| `dog_faces.py` | 표정 그림 8개 (`sound_face.py`가 불러 씀) |
+
+- 한 파일로 만들었더니 (약 4.3KB) Download 중에 글자 300자가 빠져서 `SyntaxError` → 두 파일로 나눔 (각 1.5KB 정도)
+
+&nbsp;
+
+## 준비
+
+- MP3 모듈: 몸통 2번 포트, TF 카드 `MP3` 폴더에 `0001.mp3` ~ `0007.mp3`
+- 도트 화면: 몸통 3번 포트
+
+&nbsp;
+
+## 실행 방법 (혼자 테스트)
+
+1. `sound_face.py`, `dog_faces.py`를 `C:\Hiwonder\code`에 복사한다. (한글 경로에서는 편집기가 꺼짐)
+2. Python Editor에서 `dog_faces.py`를 열고 Download (MechDog에 저장만)
+3. `sound_face.py`를 열고 Download and Run → 장면 8개가 5초씩 소리+표정으로 나온다.
+
+&nbsp;
+
+## 다른 코드에서 쓰기
+
+1. `dog_faces.py`, `sound_face.py` 두 파일을 MechDog에 한 번 Download 해 둔다.
+2. 코드 위쪽에 `from sound_face import react, say, face`
+3. 필요한 곳에 한 줄씩 넣는다.
+
+```python
+react("look")     # 25min: sniff sound + stare face
+say(2)            # sound only (0002 bark)
+face("smile")     # face only
+```
+
+| 장면 이름 | 상황 | 소리 | 표정 이름 |
+| --- | --- | --- | --- |
+| `wait` | 대기 (앉은 시간 세는 중) | 없음 | `basic` 기본 |
+| `look` | 25분째 | 0007 킁 | `stare` 빤히 |
+| `play_pose` | 30분째 | 0001 낑낑 | `pitiful` 애처로움 |
+| `come_and_paw` | 32분째 | 0002 짖기 | `bark` 짖음 |
+| `sulk` | 계속 무시 | 0004 시무룩 | `sad` 시무룩 |
+| `hand` | 손 대기 → 기다려 | 0006 헥헥 | `closed` 감은 눈 |
+| `stretch` | 일어남 → 기지개 | 0005 하품 | `squeeze` 질끈 감은 눈 |
+| `welcome` | 돌아와 앉음 | 0003 반기는 소리 | `smile` 웃는 눈 |
+
+- `look`, `play_pose`, `come_and_paw`, `sulk`는 control 코드의 단계 이름과 같게 맞춤
+- 소리는 동작이 시작할 때 같이 부르면 됨
+
+&nbsp;
+
+## 주의
+
+- `mp3.play()`만 보내면 소리가 안 나고 `volume()`을 같이 보내야 남 → `say()` 안에 넣어 둠
+- 볼륨: 0002 26 / 0001·0003·0004 35 / 0005·0006·0007 50 (`VOLUME_BY_SOUND`)
+- 도트 밝기 1 (4는 너무 눈부심), 빨간색만 나옴
+- 표정을 고치려면 `dog_faces.py`의 그림(`#`, `.`)만 바꾸면 됨
+- 파일이 크면 Download 중에 글자가 빠질 수 있음 → 이상한 `SyntaxError`가 나면 파일 크기부터 의심
