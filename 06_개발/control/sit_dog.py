@@ -191,9 +191,45 @@ def do_action(name, wait):
     time.sleep(wait)
 
 
+# Sound + face (Yuna, 06_dev/sound). Works only if sound_face.py and
+# dog_faces.py are already on the MechDog. Without them: actions only.
+try:
+    from sound_face import react
+except ImportError:
+    react = None
+    print("no sound_face: actions only")
+
+# judge event -> scene name in sound_face.py (None = no sound/face change)
+SCENE_FOR_EVENT = {
+    "sit_start": "wait",
+    "stage1_look": "look",
+    "stage2_play_pose": "play_pose",
+    "stage3_come_and_paw": "come_and_paw",
+    "stage4_sulk": "sulk",
+    "wait_start": "hand",
+    "wait_end": "look",            # nag again (decide with Yuna on 11/20)
+    "hand_ignored": None,
+    "stretch_together": "stretch",
+    "greet": "welcome",
+    "got_up_quiet": "wait",
+}
+
+
+def show_scene(ev):
+    # sound + face start together with the action
+    scene = SCENE_FOR_EVENT.get(ev)
+    if react is None or scene is None:
+        return
+    try:
+        react(scene)
+    except Exception as e:
+        print("sound/face error:", e)   # keep nagging even if MP3/dot fails
+
+
 # Actions are placeholders until Yuna's 6 motions are ready (11/20).
 def on_event(ev):
     print(ev)
+    show_scene(ev)
     if ev == "stage1_look":
         do_action("nodding_motion", 2)
     elif ev == "stage2_play_pose":
