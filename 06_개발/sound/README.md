@@ -7,9 +7,12 @@
 | 파일 | 내용 |
 | --- | --- |
 | `sound_face.py` | 소리 재생, 표정 띄우기, 장면별 소리+표정을 한 줄로 부르기 |
-| `dog_faces.py` | 표정 그림 8개 (`sound_face.py`가 불러 씀) |
+| `dog_faces.py` | 표정 그림 9개 (`sound_face.py`가 불러 씀) |
+| `check_files.py` | Download한 두 파일이 MechDog 안에서 깨지지 않았는지 확인 |
 
-- 한 파일로 만들었더니 (약 4.3KB) Download 중에 글자 300자가 빠져서 `SyntaxError` → 두 파일로 나눔 (각 1.5KB 정도)
+- 한 파일로 만들었더니 (약 4.3KB) Download 중에 글자 300자가 빠져서 `SyntaxError` → 두 파일로 나눔 (각 1.7KB 정도)
+- 1.7KB에서도 가끔 빠짐 → 이상한 `SyntaxError`가 나면 한 번 더 Download, `check_files.py`로 둘 다 `OK`인지 확인
+  - `check_files.py`의 숫자는 줄바꿈을 뺀 글자 수. 두 파일을 고치면 숫자도 같이 고쳐야 함
 
 &nbsp;
 
@@ -24,7 +27,7 @@
 
 1. `sound_face.py`, `dog_faces.py`를 `C:\Hiwonder\code`에 복사한다. (한글 경로에서는 편집기가 꺼짐)
 2. Python Editor에서 `dog_faces.py`를 열고 Download (MechDog에 저장만)
-3. `sound_face.py`를 열고 Download and Run → 장면 8개가 5초씩 소리+표정으로 나온다.
+3. `sound_face.py`를 열고 Download and Run → 장면 9개가 5초씩 소리+표정으로 나온다.
 
 &nbsp;
 
@@ -50,6 +53,7 @@ face("smile")     # face only
 | `hand` | 손 대기 → 기다려 | 0006 헥헥 | `closed` 감은 눈 |
 | `stretch` | 일어남 → 기지개 | 0005 하품 | `squeeze` 질끈 감은 눈 |
 | `welcome` | 돌아와 앉음 | 0003 반기는 소리 | `smile` 웃는 눈 |
+| `battery` | 배터리 부족 (11/18 추가) | 0001 낑낑 | `tired` 지친 눈 (X_X) |
 
 - `look`, `play_pose`, `come_and_paw`, `sulk`는 control 코드의 단계 이름과 같게 맞춤
 - 소리는 동작이 시작할 때 같이 부르면 됨
