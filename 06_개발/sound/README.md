@@ -8,11 +8,11 @@
 | --- | --- |
 | `sound_face.py` | 소리 재생, 표정 띄우기, 장면별 소리+표정을 한 줄로 부르기 |
 | `dog_faces.py` | 표정 그림 9개 (`sound_face.py`가 불러 씀) |
-| `check_files.py` | Download한 두 파일이 MechDog 안에서 깨지지 않았는지 확인 |
+| `check_files.py` | Download한 소리·표정·동작 파일 4개가 MechDog 안에서 깨지지 않았는지 확인 |
 
 - 한 파일로 만들었더니 (약 4.3KB) Download 중에 글자 300자가 빠져서 `SyntaxError` → 두 파일로 나눔 (각 1.7KB 정도)
-- 1.7KB에서도 가끔 빠짐 → 이상한 `SyntaxError`가 나면 한 번 더 Download, `check_files.py`로 둘 다 `OK`인지 확인
-  - `check_files.py`의 숫자는 줄바꿈을 뺀 글자 수. 두 파일을 고치면 숫자도 같이 고쳐야 함
+- 1.7KB에서도 가끔 빠짐 → 이상한 `SyntaxError`가 나면 한 번 더 Download, `check_files.py`로 모두 `OK`인지 확인
+  - `check_files.py`의 숫자는 줄바꿈을 뺀 글자 수 (11/19 고침: 처음엔 줄바꿈을 1글자로 잘못 세서 실제로는 멀쩡한데 BROKEN이 나왔음). 파일을 고치면 숫자도 같이 고쳐야 함
 
 &nbsp;
 
