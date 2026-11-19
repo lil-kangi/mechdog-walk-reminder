@@ -1,7 +1,12 @@
 # check that files on the board are not broken after Download
 # counts letters without line breaks (the editor changes line breaks)
 # numbers from the PC copy, change them when the files change
-EXPECT = {"dog_faces.py": 1620, "sound_face.py": 1591}
+EXPECT = {
+    "dog_faces.py": 1527,
+    "sound_face.py": 1514,
+    "dog_moves.py": 823,
+    "motion.py": 875,
+}
 
 for name in EXPECT:
     try:
