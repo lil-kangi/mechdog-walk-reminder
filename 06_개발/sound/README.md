@@ -9,7 +9,7 @@
 | `mp3/0001.mp3` ~ `0007.mp3` | 강아지 소리 7개 (TF 카드에 그대로 복사, 출처·라이선스는 소리·표정 목록 2장) |
 | `sound_face.py` | 소리 재생, 표정 띄우기, 장면별 소리+표정을 한 줄로 부르기 |
 | `dog_faces.py` | 표정 그림 9개 (`sound_face.py`가 불러 씀) |
-| `check_files.py` | Download한 소리·표정·동작 파일 4개가 MechDog 안에서 깨지지 않았는지 확인 |
+| `check_files.py` | Download한 소리·표정·동작·시연 파일 5개가 MechDog 안에서 깨지지 않았는지 확인 |
 
 - 한 파일로 만들었더니 (약 4.3KB) Download 중에 글자 300자가 빠져서 `SyntaxError` → 두 파일로 나눔 (각 1.7KB 정도)
 - 1.7KB에서도 가끔 빠짐 → 이상한 `SyntaxError`가 나면 한 번 더 Download, `check_files.py`로 모두 `OK`인지 확인

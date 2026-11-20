@@ -8,6 +8,7 @@
 | `dog_welcome.rob` | 서기 → 엉덩이 좌우로 3번 흔들기 → 엎드림 (반기기) |
 | `dog_moves.py` | 위 동작들의 숫자 (`.rob` 값 그대로) |
 | `motion.py` | `play("이름")`으로 동작 재생 (`dog_moves.py`를 불러 씀) |
+| `demo_scenes.py` | 대비용 시연: 카메라 없이 장면 1~6을 순서대로 (동작+소리+표정), `USE_HAND = True`면 초음파에 손 댈 때마다 다음 장면 |
 
 &nbsp;
 
@@ -32,6 +33,8 @@ setup(mechdog)      # main code already has a MechDog object -> share it
 play("stand")       # 25min: stand still and look
 play("playbow")     # 30min: play pose
 play("stomp", 2)    # 30min: stomp twice (after playbow)
+play("paw_a")       # 32min: one front paw up
+play("paw_b")       # 32min: the other front paw
 play("welcome")     # user came back: wiggle hips -> lie down
 play("down")        # wait / battery low: lie down
 ```
@@ -49,13 +52,16 @@ play("down")        # wait / battery low: lie down
 | 대기, 기다려 | `play("down")` 엎드림 | 직접 |
 | 25분째 | `play("stand")` 움직이지 않고 서서 바라보기 | 직접 |
 | 30분째 | `play("playbow")` + `play("stomp", 2)` | 직접 |
-| 32분째 | 1초 걷기 + 내장 `handshake` (앞발 들기) | 내장 (control 코드) |
+| 32분째 | 1초 걷기 → 1초 쉬기 → `play("paw_a")` → 짖기 한 번 더 → `play("paw_b")` (앞발 한쪽씩 2번) | 직접 (내장 handshake 값을 따라 함) |
 | 일어남 | 내장 `stretch_oneself` (기지개) | 내장 |
 | 돌아와 앉음 | `play("welcome")` 엉덩이 흔들기 → 엎드림 | 직접 |
 | 배터리 부족 | `play("down")` 지쳐서 엎드림 | 직접 |
 
 - 25분째: 원래는 몸을 돌려 빤히 보기였는데, 끄덕이기(내장 `nodding_motion`)도 해 보고 조용히 서서 보는 쪽으로 정함
 - 배터리 부족: 고개 갸우뚱(몸 한쪽 낮추기)도 해 봤는데 MechDog는 고개가 따로 없어 엉성해 보여서 엎드림으로 정함
+- 32분째 앞발 들기 (11/20): 내장 `handshake`는 한쪽 발만, 발을 까딱까딱함 → `read_all_servo()`로 handshake 중 서보 값을 읽어서 발 드는 데까지만 따라 하고(`paw1`), 좌우를 바꿔 반대쪽 발(`paw2`)도 만듦. 짖기(1초)는 발마다 한 번씩
+  - 한쪽씩 천천히 드니 어색해서 멈춤을 줄이고 빠르게 번갈아 들게 바꿈. 4번은 많아서 한쪽·반대쪽 2번만 (`paw_a`, `paw_b`), 짖기도 발마다 한 번. 걷자마자 기울였더니 한 번 넘어져서 걷기 후 1초 쉬고 서기 자세에서 시작. 양쪽 동시에 들기는 뒷다리로만 버텨야 해서 넘어질 위험이 커 안 함
+  - 양쪽 동시에 들기 실험 (11/20, 바닥에서): 뒷다리를 접고 뒷발 앞뒤 서보(ID 3, 7)를 양쪽 방향으로 다 해 봤지만 앞발이 뜨지 않음. 첫 번째는 가슴이 내려앉아 기지개 자세가 됨 → 무게중심이 뒷발 위로 안 옴. ID 3은 2300이 최대라 더 못 당김
 
 &nbsp;
 
@@ -77,7 +83,7 @@ play("down")        # wait / battery low: lie down
 **2. 위쪽 import와 setup**
 
 ```python
-from sound_face import react      # sound + dot face for a scene
+from sound_face import react, say # sound + dot face for a scene
 from motion import play, setup    # our own motions
 
 mechdog = MechDog()
@@ -100,14 +106,17 @@ def on_event(ev):
         react("play_pose")
         play("playbow")
         play("stomp", 2)
-    elif ev == "stage3_come_and_paw":  # 32 min: walk 1 s + paw (built-in)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk 1 s + paw up, both sides
         react("come_and_paw")
         mechdog.set_default_pose(duration = 500)
         time.sleep(1)
         mechdog.move(80, 0)
         time.sleep(WALK_S)             # WALK_S = 1 (11/18 meeting)
         mechdog.move(0, 0)
-        do_action("handshake", 4)
+        time.sleep(1)                  # let it stop sliding first
+        play("paw_a")                  # one front paw up
+        say(2)                         # bark again
+        play("paw_b")                  # the other paw
     elif ev == "stage4_sulk":          # still ignored
         react("sulk")
         play("down")
@@ -169,14 +178,15 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
 | 자세 | 시간(ms) | ID 1 | ID 2 | ID 3 | ID 4 | ID 5 | ID 6 | ID 7 | ID 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 서기 | 500 | 2096 | 1621 | 2170 | 1611 | 904 | 1379 | 830 | 1389 |
-| 엎드림 | 1000 | 1896 | 1850 | 2250 | 1840 | 1104 | 1150 | 750 | 1160 |
+| 엎드림 | 1000 | 1900 | 1850 | 1900 | 1850 | 1100 | 1150 | 1100 | 1150 |
 | 놀자 자세 | 800 | 1796 | 1850 | 2170 | 1511 | 1204 | 1150 | 830 | 1489 |
 | 발 구르기: 오른발 | 300 | 1796 | 1850 | 2170 | 1511 | 1404 | 1100 | 830 | 1489 |
 | 발 구르기: 왼발 | 300 | 1596 | 1900 | 2170 | 1511 | 1204 | 1150 | 830 | 1489 |
 | 반기기: 엉덩이 한쪽 | 250 | 2096 | 1621 | 2170 | 1861 | 904 | 1379 | 830 | 1389 |
 | 반기기: 엉덩이 반대쪽 | 250 | 2096 | 1621 | 2170 | 1611 | 904 | 1379 | 830 | 1139 |
 
-- 엎드림은 최대로 접은 값에서 50씩 되돌린 값이다. 최대값으로 두면 서보가 뜨거워진다.
+- 엎드림 (11/20 바꿈): 내장 `go_prone`(높이 서보를 끝까지 1900/1100)이 더 납작하게 잘 엎드려져서 다리 위치는 그대로 따라 하고, 높이 서보만 50씩 덜 접음. 끝까지 접으면 서보가 뜨거워질 수 있어서 (11/11 경험)
+  - 처음 값: 1896, 1850, 2250, 1840, 1104, 1150, 750, 1160
 - 왼쪽·오른쪽 짝(ID 1·5, 2·6, 3·7, 4·8)은 더하면 3000 → 오른쪽 값 = 3000 − 왼쪽 값으로 맞추면 좌우 대칭
 - 발 구르기: 놀자 자세에서 앞다리가 거의 끝까지 접혀 있어 (ID 2 1850, ID 6 1150) 앞뒤 서보(ID 1, 5)를 200씩 같이 움직임
 - 반기기: 뒷다리 높이(ID 4, 8)를 번갈아 250씩 접음. 150은 흔들림이 작아 보여서 250으로 늘림
@@ -190,5 +200,6 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
 
 ## 다음 할 일
 
+- 양발 동시에 들기: 구현이 어려워 보류 (위 "장면별 동작" 메모). 시간이 남으면 바닥에서 다시 실험
 - 서기·엎드림 중 모터에 부담이 덜 가는 자세 비교 (같은 시간 두고 서보 온도·떨림 확인) → 대기·기다려 자세 정하기
 - 대기 중 서보 힘 빼기가 되는지 확인
