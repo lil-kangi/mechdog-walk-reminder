@@ -8,6 +8,8 @@
 | `dog_welcome.rob` | 서기 → 엉덩이 좌우로 3번 흔들기 → 엎드림 (반기기) |
 | `dog_moves.py` | 위 동작들의 숫자 (`.rob` 값 그대로) |
 | `motion.py` | `play("이름")`으로 동작 재생 (`dog_moves.py`를 불러 씀) |
+| `autostart_on.py` | 전원만 켜면 `sit_dog.py`가 시작되게 함 (원래 `main.py`는 `main_backup.py`로 백업) |
+| `autostart_off.py` | 원래 `main.py`로 되돌림 (앱 조종이 다시 됨) |
 | `demo_scenes.py` | 대비용 시연: 카메라 없이 장면 1~6을 순서대로 (동작+소리+표정), `USE_HAND = True`면 초음파에 손 댈 때마다 다음 장면 |
 
 &nbsp;
@@ -161,6 +163,19 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
 
 - 코드에 한글 금지 (주석, print 포함)
 - 합친 뒤 시연 모드로 장면 1~6을 한 번씩 돌려 보고, 어색한 곳은 문유나에게
+
+## 전원만 켜면 시연 시작 (11/21 시연용)
+
+1. 보드에 `sit_dog.py`와 소리·표정·동작 파일이 정상으로 들어가 있는지 `check_files.py`로 확인
+2. `autostart_on.py` Download and Run → `backup saved: main_backup.py`, `main.py -> import sit_dog`가 나오면 성공
+3. USB를 빼고 전원을 껐다 켜면 "삐" → 시연 모드 시작
+4. 끝나면 꼭 `autostart_off.py` Download and Run → `main.py restored from main_backup.py` (안 하면 앱 조종이 안 됨)
+
+- 켜 둔 동안에는 보드가 재시작될 때마다 `sit_dog`가 돌아감 → 다른 파일을 올릴 때는 정지(■) 먼저
+- 문유나 MechDog 원래 `main.py`: 9936글자 (11/20 백업)
+- 찾은 것 (11/20): Download and Run으로 실행하면 공장 `main.py`가 먼저 켜져서 뒤에서 초음파를 계속 읽음 (`start_main2` → `getDistance`, `ETIMEDOUT` 에러). `sit_dog`와 초음파를 동시에 읽어서 손 인식이 됐다 안 됐다 했을 수 있음 → `main.py`를 `import sit_dog`로 바꾸면 공장 프로그램이 안 돌아감
+
+&nbsp;
 
 ## 서보 번호
 
