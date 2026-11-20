@@ -34,7 +34,7 @@ SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often 
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
-VOLUME_GAIN = 2 # Aram's MP3 is quiet: Yuna's volumes x2 (11/20, 60 sounds right). 1 = as is
+VOLUME_GAIN = 3 # Aram's MP3 is quiet: Yuna's volumes x3 for the demo (11/20). 1 = as is, max 90
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
