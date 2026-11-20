@@ -19,6 +19,8 @@ from HW_MechDog import MechDog
 # ---------------- settings ----------------
 # 1 = test (seconds), 60 = real (minutes)
 UNIT = 1
+# True = demo for the mentor: short fixed seconds (see DEMO block below). False = use UNIT
+DEMO = True
 
 # Body slot number (printed on MechDog) -> number for Hiwonder_IIC.IIC()
 # They are swapped: slot 1 = IIC(2), slot 2 = IIC(1)
@@ -32,6 +34,7 @@ SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often 
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
+VOLUME_GAIN = 2 # Aram's MP3 is quiet: Yuna's volumes x2 (11/20, 60 sounds right). 1 = as is
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
@@ -40,6 +43,12 @@ HAND_HOLD = 2            # hand in front of the ultrasonic this long -> "wait" (
 STAGE_TIMES = [25 * UNIT, 30 * UNIT, 32 * UNIT, 45 * UNIT]
 STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
 WAIT_TIME = 15 * UNIT
+
+# Demo times in seconds (only in this file, not in sit_logic.py)
+if DEMO:
+    STAGE_TIMES = [10, 15, 18, 30]
+    WAIT_TIME = 10
+    AWAY_RESET = 15      # shorter than 15 s: short camera misses look like "got up"
 
 IDLE = "IDLE"
 SITTING = "SITTING"        # counting, not nagging yet
@@ -204,7 +213,12 @@ def do_action(name, wait):
 # Needs dog_faces.py, sound_face.py (06_dev/sound) and dog_moves.py,
 # motion.py (06_dev/motion) on the MechDog. Missing -> built-in actions only.
 try:
+    import sound_face
     from sound_face import react
+    if VOLUME_GAIN != 1:
+        sound_face.VOLUME = min(90, int(sound_face.VOLUME * VOLUME_GAIN))
+        for _n in sound_face.VOLUME_BY_SOUND:
+            sound_face.VOLUME_BY_SOUND[_n] = min(90, int(sound_face.VOLUME_BY_SOUND[_n] * VOLUME_GAIN))
 except Exception as e:
     react = None
     print("no sound_face: no sound/face", e)
@@ -323,7 +337,11 @@ judge = SitJudge(unit = UNIT)
 last_seen_print = None
 battery_warned = False
 last_battery = 0
-print("sit_dog start")
+print("sit_dog start", "DEMO" if DEMO else "UNIT=%d" % UNIT)
+try:
+    Hiwonder.Buzzer().playTone(1500, 300, True)   # start beep
+except Exception:
+    pass
 show_scene("wait")                 # basic face
 rest()
 
