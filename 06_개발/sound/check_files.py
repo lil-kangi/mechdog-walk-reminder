@@ -4,9 +4,9 @@
 EXPECT = {
     "dog_faces.py": 1527,
     "sound_face.py": 1514,
-    "dog_moves.py": 1365,
-    "motion.py": 875,
-    "demo_scenes.py": 2380,
+    "dog_moves.py": 1404,
+    "motion.py": 2507,
+    "demo_scenes.py": 2479,
 }
 
 for name in EXPECT:

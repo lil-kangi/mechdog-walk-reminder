@@ -8,6 +8,8 @@
 | `dog_welcome.rob` | 서기 → 엉덩이 좌우로 3번 흔들기 → 엎드림 (반기기) |
 | `dog_moves.py` | 위 동작들의 숫자 (`.rob` 값 그대로) |
 | `motion.py` | `play("이름")`으로 동작 재생 (`dog_moves.py`를 불러 씀) |
+| `autostart_on.py` | 전원만 켜면 `sit_dog.py`가 시작되게 함 (원래 `main.py`는 `main_backup.py`로 백업) |
+| `autostart_off.py` | 원래 `main.py`로 되돌림 (앱 조종이 다시 됨) |
 | `demo_scenes.py` | 대비용 시연: 카메라 없이 장면 1~6을 순서대로 (동작+소리+표정), `USE_HAND = True`면 초음파에 손 댈 때마다 다음 장면 |
 
 &nbsp;
@@ -34,11 +36,13 @@ play("stand")       # 25min: stand still and look
 play("playbow")     # 30min: play pose
 play("stomp", 2)    # 30min: stomp twice (after playbow)
 play("paw_a")       # 32min: one front paw up
-play("paw_b")       # 32min: the other front paw
+play("paw_a")       # 32min: same paw again
 play("welcome")     # user came back: wiggle hips -> lie down
 play("down")        # wait / battery low: lie down
 ```
 
+- 기울기 센서: `angles()` (좌우·앞뒤 기울기), `wait_steady()` (흔들림 멈출 때까지), `play_safe(이름, 18)` (18도 넘으면 발 내림). `Hiwonder_IIC.MPU().read_angle()` 사용
+- 놀자+발 구르기 뒤에는 `play("stand")`로 다시 서야 카메라가 얼굴을 봄 (11/20 시연 모드에서 확인)
 - 서보 값을 `mechdog.set_servo(번호, 값, 시간)`으로 보냄 (11/19 실물 확인, PC 프로그램 필요 없음)
 - 동작을 고치려면 `dog_moves.py` 숫자만 바꾸면 됨. `.rob`도 같은 숫자로 맞춰 둔다
 - Download 후 이상한 에러가 나면 한 번 더 Download → [check_files.py](../sound/check_files.py)로 확인
@@ -52,7 +56,7 @@ play("down")        # wait / battery low: lie down
 | 대기, 기다려 | `play("down")` 엎드림 | 직접 |
 | 25분째 | `play("stand")` 움직이지 않고 서서 바라보기 | 직접 |
 | 30분째 | `play("playbow")` + `play("stomp", 2)` | 직접 |
-| 32분째 | 1초 걷기 → 1초 쉬기 → `play("paw_a")` → 짖기 한 번 더 → `play("paw_b")` (앞발 한쪽씩 2번) | 직접 (내장 handshake 값을 따라 함) |
+| 32분째 | 1초 걷기 → 흔들림 멈추면 → `play_safe("paw_a", 18)` → 짖기 한 번 더 → 같은 발 한 번 더 (앞발 한쪽 2번) | 직접 (내장 handshake 값을 따라 함) |
 | 일어남 | 내장 `stretch_oneself` (기지개) | 내장 |
 | 돌아와 앉음 | `play("welcome")` 엉덩이 흔들기 → 엎드림 | 직접 |
 | 배터리 부족 | `play("down")` 지쳐서 엎드림 | 직접 |
@@ -60,7 +64,8 @@ play("down")        # wait / battery low: lie down
 - 25분째: 원래는 몸을 돌려 빤히 보기였는데, 끄덕이기(내장 `nodding_motion`)도 해 보고 조용히 서서 보는 쪽으로 정함
 - 배터리 부족: 고개 갸우뚱(몸 한쪽 낮추기)도 해 봤는데 MechDog는 고개가 따로 없어 엉성해 보여서 엎드림으로 정함
 - 32분째 앞발 들기 (11/20): 내장 `handshake`는 한쪽 발만, 발을 까딱까딱함 → `read_all_servo()`로 handshake 중 서보 값을 읽어서 발 드는 데까지만 따라 하고(`paw1`), 좌우를 바꿔 반대쪽 발(`paw2`)도 만듦. 짖기(1초)는 발마다 한 번씩
-  - 한쪽씩 천천히 드니 어색해서 멈춤을 줄이고 빠르게 번갈아 들게 바꿈. 4번은 많아서 한쪽·반대쪽 2번만 (`paw_a`, `paw_b`), 짖기도 발마다 한 번. 걷자마자 기울였더니 한 번 넘어져서 걷기 후 1초 쉬고 서기 자세에서 시작. 양쪽 동시에 들기는 뒷다리로만 버텨야 해서 넘어질 위험이 커 안 함
+  - 한쪽씩 천천히 드니 어색해서 멈춤을 줄이고 빠르게 번갈아 들게 바꿈. 4번은 많아서 한쪽·반대쪽 2번만 (`paw_a`, `paw_b`), 짖기도 발마다 한 번. 걷자마자 기울였더니 한 번 넘어져서 서기 자세에서 시작. 반대쪽 발이 15~16도로 더 기울어 쓰러질 뻔해서(한쪽 발은 12도) 반대쪽은 덜 높이 듦. 기울기 센서로 흔들림이 멈추면 시작(`wait_steady`, 걷고 약 1초), 18도 넘게 기울면 바로 발 내림(`play_safe`). 양쪽 동시에 들기는 뒷다리로만 버텨야 해서 넘어질 위험이 커 안 함
+  - 반대쪽 발(`paw_b`)은 낮춰도 시연 모드에서 또 쓰러질 뻔함 (걷고 멈춘 자세가 매번 조금씩 달라서) → 32분째는 안정적인 한쪽 발(`paw_a`, 12도)만 2번. `paw_b`는 남겨 두고 멘토링 뒤 다시 다듬기
   - 양쪽 동시에 들기 실험 (11/20, 바닥에서): 뒷다리를 접고 뒷발 앞뒤 서보(ID 3, 7)를 양쪽 방향으로 다 해 봤지만 앞발이 뜨지 않음. 첫 번째는 가슴이 내려앉아 기지개 자세가 됨 → 무게중심이 뒷발 위로 안 옴. ID 3은 2300이 최대라 더 못 당김
 
 &nbsp;
@@ -84,7 +89,7 @@ play("down")        # wait / battery low: lie down
 
 ```python
 from sound_face import react, say # sound + dot face for a scene
-from motion import play, setup    # our own motions
+from motion import play, setup, wait_steady, play_safe    # our own motions
 
 mechdog = MechDog()
 setup(mechdog)                    # share the same MechDog object (do not make two)
@@ -106,6 +111,7 @@ def on_event(ev):
         react("play_pose")
         play("playbow")
         play("stomp", 2)
+        play("stand")                  # stand up again so the camera sees the face
     elif ev == "stage3_come_and_paw":  # 32 min: walk 1 s + paw up, both sides
         react("come_and_paw")
         mechdog.set_default_pose(duration = 500)
@@ -113,10 +119,10 @@ def on_event(ev):
         mechdog.move(80, 0)
         time.sleep(WALK_S)             # WALK_S = 1 (11/18 meeting)
         mechdog.move(0, 0)
-        time.sleep(1)                  # let it stop sliding first
-        play("paw_a")                  # one front paw up
+        wait_steady()                  # tilt sensor: wait until it stops shaking
+        play_safe("paw_a", 18)         # one front paw (paw down if tilt > 18 deg)
         say(2)                         # bark again
-        play("paw_b")                  # the other paw
+        play_safe("paw_a", 18)         # same paw again (the other paw tipped over)
     elif ev == "stage4_sulk":          # still ignored
         react("sulk")
         play("down")
@@ -157,6 +163,19 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
 
 - 코드에 한글 금지 (주석, print 포함)
 - 합친 뒤 시연 모드로 장면 1~6을 한 번씩 돌려 보고, 어색한 곳은 문유나에게
+
+## 전원만 켜면 시연 시작 (11/21 시연용)
+
+1. 보드에 `sit_dog.py`와 소리·표정·동작 파일이 정상으로 들어가 있는지 `check_files.py`로 확인
+2. `autostart_on.py` Download and Run → `backup saved: main_backup.py`, `main.py -> import sit_dog`가 나오면 성공
+3. USB를 빼고 전원을 껐다 켜면 "삐" → 시연 모드 시작
+4. 끝나면 꼭 `autostart_off.py` Download and Run → `main.py restored from main_backup.py` (안 하면 앱 조종이 안 됨)
+
+- 켜 둔 동안에는 보드가 재시작될 때마다 `sit_dog`가 돌아감 → 다른 파일을 올릴 때는 정지(■) 먼저
+- 문유나 MechDog 원래 `main.py`: 9936글자 (11/20 백업)
+- 찾은 것 (11/20): Download and Run으로 실행하면 공장 `main.py`가 먼저 켜져서 뒤에서 초음파를 계속 읽음 (`start_main2` → `getDistance`, `ETIMEDOUT` 에러). `sit_dog`와 초음파를 동시에 읽어서 손 인식이 됐다 안 됐다 했을 수 있음 → `main.py`를 `import sit_dog`로 바꾸면 공장 프로그램이 안 돌아감
+
+&nbsp;
 
 ## 서보 번호
 

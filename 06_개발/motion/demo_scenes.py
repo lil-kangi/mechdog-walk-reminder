@@ -1,7 +1,7 @@
 import time
 
 # safety: stop if this file got broken during Download (letters without line breaks)
-EXPECT = 2380
+EXPECT = 2532
 _f = open("demo_scenes.py")
 _t = _f.read()
 _f.close()
@@ -13,7 +13,7 @@ if _n != EXPECT:
 import Hiwonder_IIC
 from HW_MechDog import MechDog
 from sound_face import react, say
-from motion import play, setup
+from motion import play, setup, wait_steady, play_safe
 
 # demo: scenes 1 ~ 6 in order, no camera
 # scene 4 waits for a real hand on the ultrasonic (max HAND_WAIT s)
@@ -84,10 +84,10 @@ try:
     time.sleep(WALK_S)
 finally:
     mechdog.move(0, 0)   # always stop walking, even after an error
-time.sleep(1)       # let it stop sliding first (fell once without this)
-play("paw_a")
+wait_steady()       # tilt sensor: wait until it stops shaking (fell once without this)
+play_safe("paw_a", 18)   # paw down if it tilts more than 18 deg
 say(2)
-play("paw_b")
+play_safe("paw_a", 18)   # same paw again (other paw tipped over sometimes)
 
 time.sleep(GAP)
 wait_hand()
