@@ -294,6 +294,7 @@ def on_event(ev):
     elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
         move("playbow")
         move("stomp", 2)
+        move("stand")                  # stand up again: in the bow pose the camera looks down (11/20)
     elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + paw (built-in)
         if WALK_S > 0:
             mechdog.set_default_pose(duration = 500)
