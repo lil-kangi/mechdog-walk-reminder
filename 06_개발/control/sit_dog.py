@@ -27,8 +27,10 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
-HAND_CM = 10    # hand closer than this to the ultrasonic eyes = hand
-WALK_S = 1      # stage 3 walk time. 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
+HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand
+SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often gives this (11/20)
+WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
+                # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
@@ -181,11 +183,13 @@ def read_face():
 
 def read_hand():
     # True if something is very close to the ultrasonic eyes
+    # Hand = close, or the sonar keeps failing (hand at 10~20 cm, 11/20 test).
+    # The judge needs it for HAND_HOLD seconds in a row, so short fails do not count.
     try:
         d = sonar.getDistance()
     except Exception:
         return False
-    return 0 < d < HAND_CM
+    return 0 < d < HAND_CM or d >= SONAR_FAIL
 
 
 def do_action(name, wait):
@@ -201,16 +205,16 @@ def do_action(name, wait):
 # motion.py (06_dev/motion) on the MechDog. Missing -> built-in actions only.
 try:
     from sound_face import react
-except ImportError:
+except Exception as e:
     react = None
-    print("no sound_face: no sound/face")
+    print("no sound_face: no sound/face", e)
 
 try:
     from motion import play, setup
     setup(mechdog)                 # share the same MechDog object (do not make two)
-except ImportError:
+except Exception as e:
     play = None
-    print("no motion: built-in actions only")
+    print("no motion: built-in actions only", e)
 
 # judge event -> scene name in sound_face.py (None = no sound/face change)
 SCENE_FOR_EVENT = {
@@ -276,12 +280,13 @@ def on_event(ev):
     elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
         move("playbow")
         move("stomp", 2)
-    elif ev == "stage3_come_and_paw":  # 32 min: walk + paw (built-in)
-        mechdog.set_default_pose(duration = 500)
-        time.sleep(1)
-        mechdog.move(80, 0)
-        time.sleep(WALK_S)
-        mechdog.move(0, 0)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + paw (built-in)
+        if WALK_S > 0:
+            mechdog.set_default_pose(duration = 500)
+            time.sleep(1)
+            mechdog.move(80, 0)
+            time.sleep(WALK_S)
+            mechdog.move(0, 0)
         do_action("handshake", 4)
     elif ev == "stage4_sulk":          # still ignored
         move("down")
