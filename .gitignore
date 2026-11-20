@@ -9,3 +9,5 @@ CLAUDE.local.md
 Thumbs.db
 desktop.ini
 ~$*
+__pycache__/
+*.pyc
