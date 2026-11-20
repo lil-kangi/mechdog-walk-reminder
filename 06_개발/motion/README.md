@@ -57,6 +57,98 @@ play("down")        # wait / battery low: lie down
 - 25분째: 원래는 몸을 돌려 빤히 보기였는데, 끄덕이기(내장 `nodding_motion`)도 해 보고 조용히 서서 보는 쪽으로 정함
 - 배터리 부족: 고개 갸우뚱(몸 한쪽 낮추기)도 해 봤는데 MechDog는 고개가 따로 없어 엉성해 보여서 엎드림으로 정함
 
+&nbsp;
+
+## control 코드에 합치기 (11/20, 조아람·문유나)
+
+`06_개발/control/sit_dog.py`에 동작·소리·표정을 넣는 방법. AI 도구에 "motion README의 합치기 보고 sit_dog.py에 넣어 줘"라고 하면 이 절을 보고 넣으면 된다.
+
+**1. MechDog에 Download할 파일 (4개)**
+
+| 파일 | 폴더 |
+| --- | --- |
+| `dog_faces.py`, `sound_face.py` | `06_개발/sound/` |
+| `dog_moves.py`, `motion.py` | `06_개발/motion/` |
+
+- `C:\Hiwonder\code`처럼 영어 경로에 복사해서 Download (한글 경로에서는 편집기가 꺼짐)
+- 이상한 `SyntaxError`가 나면 한 번 더 Download → `06_개발/sound/check_files.py`로 모두 `OK`인지 확인
+- `sit_dog.py`는 8KB가 넘어서 Download 중에 글자가 빠질 수 있음 → 에러가 나면 다시 Download
+
+**2. 위쪽 import와 setup**
+
+```python
+from sound_face import react      # sound + dot face for a scene
+from motion import play, setup    # our own motions
+
+mechdog = MechDog()
+setup(mechdog)                    # share the same MechDog object (do not make two)
+```
+
+- `sound_face.py`는 MP3용으로 `IIC(1)`을 따로 만든다. 초음파가 `IIC(1)`을 따로 만들어도 같이 잘 됨 (11/19 확인)
+
+**3. `on_event` 바꾸기**
+
+지금 `do_action(...)` 자리를 아래처럼 바꾼다. 소리·표정(`react`)을 먼저 부르고 동작을 한다.
+
+```python
+def on_event(ev):
+    print(ev)
+    if ev == "stage1_look":            # 25 min: stand still and look
+        react("look")
+        play("stand")
+    elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
+        react("play_pose")
+        play("playbow")
+        play("stomp", 2)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk 1 s + paw (built-in)
+        react("come_and_paw")
+        mechdog.set_default_pose(duration = 500)
+        time.sleep(1)
+        mechdog.move(80, 0)
+        time.sleep(WALK_S)             # WALK_S = 1 (11/18 meeting)
+        mechdog.move(0, 0)
+        do_action("handshake", 4)
+    elif ev == "stage4_sulk":          # still ignored
+        react("sulk")
+        play("down")
+    elif ev == "wait_start":           # hand -> lie down and wait
+        react("hand")
+        play("down")
+    elif ev == "wait_end":             # nag again
+        react("look")
+        play("stand")
+    elif ev == "stretch_together":     # user got up: stretch (built-in)
+        react("stretch")
+        do_action("stretch_oneself", 5)
+    elif ev == "greet":                # user came back: wiggle -> lie down
+        react("welcome")
+        play("welcome")
+    elif ev == "got_up_quiet":         # left before nagging: no reaction
+        react("wait")
+        mechdog.set_default_pose(duration = 500)
+        time.sleep(1)
+```
+
+**4. 시작할 때 (main loop 바로 전)**
+
+```python
+react("wait")      # basic face
+play("down")       # lie down while counting
+```
+
+**5. 배터리 부족 (기준 전압은 배터리 실측 후)**
+
+```python
+LOW_MV = 0         # set after battery test (11/22~23)
+
+if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
+    react("battery")   # whine + X_X face
+    play("down")       # tired, lie down
+```
+
+- 코드에 한글 금지 (주석, print 포함)
+- 합친 뒤 시연 모드로 장면 1~6을 한 번씩 돌려 보고, 어색한 곳은 문유나에게
+
 ## 서보 번호
 
 화면에서 아래쪽이 머리 쪽이다.
