@@ -34,7 +34,7 @@ SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often 
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
-VOLUME_GAIN = 3 # Aram's MP3 is quiet: Yuna's volumes x3 for the demo (11/20). 1 = as is, max 90
+SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
@@ -215,10 +215,10 @@ def do_action(name, wait):
 try:
     import sound_face
     from sound_face import react
-    if VOLUME_GAIN != 1:
-        sound_face.VOLUME = min(90, int(sound_face.VOLUME * VOLUME_GAIN))
+    if SOUND_VOLUME:
+        sound_face.VOLUME = SOUND_VOLUME
         for _n in sound_face.VOLUME_BY_SOUND:
-            sound_face.VOLUME_BY_SOUND[_n] = min(90, int(sound_face.VOLUME_BY_SOUND[_n] * VOLUME_GAIN))
+            sound_face.VOLUME_BY_SOUND[_n] = SOUND_VOLUME
 except Exception as e:
     react = None
     print("no sound_face: no sound/face", e)
