@@ -44,7 +44,9 @@ flowchart LR
 - 기다리는 15분은 앉은 시간에서 뺀다.
 - 기다리는 동안은 엎드려서 카메라가 얼굴을 못 보므로 "일어남" 판단을 쉰다.
 - 동작은 문유나 동작 6개를 받으면(11/20) 바꾼다. 소리(FR-007)는 MP3 연결 후 넣는다.
-- 소리·표정(FR-007): MechDog에 문유나의 `sound_face.py`, `dog_faces.py`가 있으면 이벤트마다 `react(장면)`을 같이 부른다. 없으면 동작만 한다 (`SCENE_FOR_EVENT` 표).
+- 소리·표정·동작(FR-007, 11/20 합침): MechDog에 문유나의 파일 4개(`sound/dog_faces.py`, `sound/sound_face.py`, `motion/dog_moves.py`, `motion/motion.py`)를 먼저 올리고 `sit_dog.py`를 올린다. 방법은 [motion/README.md](../motion/README.md) "control 코드에 합치기"
+  - 이벤트마다 소리·표정(`react`) → 동작(`play`) 순서. 파일이 없거나 에러가 나도 내장 동작으로 계속 조른다
+  - 맨 위 설정: `WALK_S = 1`(1초 걷기, 약 20cm), `REST_POSE = "down"`(엎드려서 세기, 카메라가 얼굴을 못 잡으면 `"stand"`), `LOW_MV = 0`(배터리 경고 끔, 실측 후 정함)
   - 연결: `sit_start`·`got_up_quiet` → `wait`, 단계 1~4 → `look`·`play_pose`·`come_and_paw`·`sulk`, `wait_start` → `hand`, `wait_end` → `look`(11/20 확정), `stretch_together` → `stretch`, `greet` → `welcome`
   - MP3가 고장 나도 조르기는 계속된다 (에러만 출력)
 - 조르기 3단계 걷는 시간은 `WALK_S` (2초 약 30cm, 1초 약 20cm, 팀 결정 후 바꿈).

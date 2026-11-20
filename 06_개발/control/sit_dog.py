@@ -1,5 +1,6 @@
 # MechDog: face camera + ultrasonic hand + sitting judge + actions (one file).
-# Upload this file alone with Hiwonder Python Editor.
+# Also download Yuna's 4 files first: dog_faces.py, sound_face.py (06_dev/sound),
+# dog_moves.py, motion.py (06_dev/motion). Without them it still runs (built-in actions).
 # The judge part below is a COPY of sit_logic.py (tested on PC with sim_pc.py).
 # If you change the rules, change both files.
 #
@@ -11,6 +12,7 @@
 
 import time
 import struct
+import Hiwonder
 import Hiwonder_IIC
 from HW_MechDog import MechDog
 
@@ -26,7 +28,9 @@ ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 HAND_CM = 10    # hand closer than this to the ultrasonic eyes = hand
-WALK_S = 2      # stage 3 walk time. 2 s = about 30 cm, 1 s = about 20 cm (11/18)
+WALK_S = 1      # stage 3 walk time. 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
+REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
+LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
 AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
@@ -185,19 +189,28 @@ def read_hand():
 
 
 def do_action(name, wait):
+    # built-in Hiwonder action
     mechdog.set_default_pose(duration = 500)
     time.sleep(1)
     mechdog.action_run(name)
     time.sleep(wait)
 
 
-# Sound + face (Yuna, 06_dev/sound). Works only if sound_face.py and
-# dog_faces.py are already on the MechDog. Without them: actions only.
+# ---------------- Yuna's sound, face, motions ----------------
+# Needs dog_faces.py, sound_face.py (06_dev/sound) and dog_moves.py,
+# motion.py (06_dev/motion) on the MechDog. Missing -> built-in actions only.
 try:
     from sound_face import react
 except ImportError:
     react = None
-    print("no sound_face: actions only")
+    print("no sound_face: no sound/face")
+
+try:
+    from motion import play, setup
+    setup(mechdog)                 # share the same MechDog object (do not make two)
+except ImportError:
+    play = None
+    print("no motion: built-in actions only")
 
 # judge event -> scene name in sound_face.py (None = no sound/face change)
 SCENE_FOR_EVENT = {
@@ -207,17 +220,25 @@ SCENE_FOR_EVENT = {
     "stage3_come_and_paw": "come_and_paw",
     "stage4_sulk": "sulk",
     "wait_start": "hand",
-    "wait_end": "look",            # nag again (decide with Yuna on 11/20)
+    "wait_end": "look",            # nag again (Yuna, motion README 11/19)
     "hand_ignored": None,
     "stretch_together": "stretch",
     "greet": "welcome",
     "got_up_quiet": "wait",
 }
 
+# Yuna's motion if motion.py is there, else this built-in action
+FALLBACK = {
+    "stand": ("nodding_motion", 2),
+    "down": ("go_prone", 2),
+    "playbow": ("stretch_oneself", 5),
+    "stomp": None,
+    "welcome": ("handshake", 4),
+}
 
-def show_scene(ev):
-    # sound + face start together with the action
-    scene = SCENE_FOR_EVENT.get(ev)
+
+def show_scene(scene):
+    # sound + face first, then the motion
     if react is None or scene is None:
         return
     try:
@@ -226,40 +247,80 @@ def show_scene(ev):
         print("sound/face error:", e)   # keep nagging even if MP3/dot fails
 
 
-# Actions are placeholders until Yuna's 6 motions are ready (11/20).
+def move(name, times=1):
+    if play is not None:
+        try:
+            play(name, times)
+            return
+        except Exception as e:
+            print("motion error:", e)
+    fb = FALLBACK.get(name)
+    if fb is not None:
+        do_action(fb[0], fb[1])
+
+
+def rest():
+    # pose while counting / waiting for the owner
+    if REST_POSE == "down":
+        move("down")
+    else:
+        mechdog.set_default_pose(duration = 500)
+        time.sleep(1)
+
+
 def on_event(ev):
     print(ev)
-    show_scene(ev)
-    if ev == "stage1_look":
-        do_action("nodding_motion", 2)
-    elif ev == "stage2_play_pose":
-        do_action("stretch_oneself", 5)
-    elif ev == "stage3_come_and_paw":
+    show_scene(SCENE_FOR_EVENT.get(ev))
+    if ev == "stage1_look":            # 25 min: stand still and look
+        move("stand")
+    elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
+        move("playbow")
+        move("stomp", 2)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk + paw (built-in)
         mechdog.set_default_pose(duration = 500)
         time.sleep(1)
         mechdog.move(80, 0)
         time.sleep(WALK_S)
         mechdog.move(0, 0)
         do_action("handshake", 4)
-    elif ev == "stage4_sulk":
-        do_action("go_prone", 2)
-    elif ev == "wait_start":
-        do_action("go_prone", 2)            # lie down and wait
-    elif ev == "wait_end":
-        do_action("nodding_motion", 2)      # nag again
-    elif ev == "stretch_together":
+    elif ev == "stage4_sulk":          # still ignored
+        move("down")
+    elif ev == "wait_start":           # hand -> lie down and wait
+        move("down")
+    elif ev == "wait_end":             # nag again
+        move("stand")
+    elif ev == "stretch_together":     # owner got up: stretch (built-in)
         do_action("stretch_oneself", 5)
-    elif ev == "greet":
-        do_action("handshake", 4)
-    elif ev == "got_up_quiet":
-        mechdog.set_default_pose(duration = 500)
-        time.sleep(1)
+    elif ev == "greet":                # owner came back: wiggle -> lie down
+        move("welcome")
+    elif ev == "got_up_quiet":         # left before nagging: no reaction
+        rest()
+
+
+def check_battery():
+    # LOW_MV = 0 -> off (set after the battery test 11/22~23)
+    global battery_warned
+    if not LOW_MV or battery_warned:
+        return
+    try:
+        mv = Hiwonder.Battery_power()
+    except Exception:
+        return
+    if 0 < mv < LOW_MV:
+        battery_warned = True
+        print("battery low:", mv)
+        show_scene("battery")      # whine + tired face
+        move("down")
 
 
 # ---------------- main loop ----------------
 judge = SitJudge(unit = UNIT)
 last_seen_print = None
+battery_warned = False
+last_battery = 0
 print("sit_dog start")
+show_scene("wait")                 # basic face
+rest()
 
 while True:
     now = time.time()
@@ -272,5 +333,9 @@ while True:
 
     for ev in judge.update(face, hand, now):
         on_event(ev)
+
+    if now - last_battery >= 10:
+        last_battery = now
+        check_battery()
 
     time.sleep(0.2)
