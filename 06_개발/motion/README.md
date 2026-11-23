@@ -161,6 +161,47 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
     play("down")       # tired, lie down
 ```
 
+**6. 손 판단 `read_hand` 바꾸기 (11/23, 손 대기가 안 되던 것 고침)**
+
+초음파를 단계별로 재 보니 (`sonar_test.py`, 21번씩): 앞에 앉기·손 20cm·비키기는 전부 실패 값(6553.5), 손 10cm는 10번만 정상(9~11cm). 손이 없어도 실패 값이 나와서 "실패 값 = 손"으로는 구분이 안 되고, 10cm에서도 절반은 실패라 2초 계속을 못 채움.
+
+```python
+_last_hand = 0
+def read_hand():
+    global _last_hand
+    try:
+        d = sonar.getDistance()
+    except Exception:
+        d = 0
+    now = time.time()
+    if 0 < d < HAND_CM:             # real reading only, 6553.5 is not a hand
+        _last_hand = now
+    return now - _last_hand < 1.5   # keep "hand" 1.5 s (half the readings fail)
+```
+
+- 손은 파란 눈 정면 10cm에 손바닥 펴서 3초
+- 카메라 케이블이 초음파 눈 앞으로 내려오면 실패 값만 나옴 → 뒤쪽으로 빼서 고정 (케이블이 초음파 판 위에서 끝나고, 은색 테두리 두 개 앞에는 아무것도 없게)
+- 문유나 MechDog에서 손 대기 → 기다려 → 다시 조름까지 확인 (11/23)
+
+**7. 시연 모드에서 배터리 부족 장면 보여 주기 (11/23)**
+
+`LOW_MV = 0`이면 배터리 장면이 안 나와서 11/21 시연 때 안 보였음. 시연 모드에서는 반기기 8초 뒤에 일부러 띄운다.
+
+```python
+BATTERY_DEMO_S = 8      # DEMO only: battery scene this many s after greet (0 = off)
+battery_demo_at = 0     # before the main loop
+
+# in the main loop, instead of the plain for loop:
+    for ev in judge.update(face, hand, now):
+        on_event(ev)
+        if DEMO and BATTERY_DEMO_S and ev == "greet":
+            battery_demo_at = time.time() + BATTERY_DEMO_S
+    if battery_demo_at and time.time() >= battery_demo_at:
+        battery_demo_at = 0
+        show_scene("battery")
+        move("down")
+```
+
 - 코드에 한글 금지 (주석, print 포함)
 - 합친 뒤 시연 모드로 장면 1~6을 한 번씩 돌려 보고, 어색한 곳은 문유나에게
 
