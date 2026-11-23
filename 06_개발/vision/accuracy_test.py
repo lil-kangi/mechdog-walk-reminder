@@ -1,27 +1,30 @@
-# Face detection accuracy test for MechDog.
-# Follow the beeps (eye light also changes):
-#   1 beep  (eyes GREEN) = within GAP_S seconds sit down and look at your screen as usual
-#   2 beeps (eyes BLUE)  = within GAP_S seconds leave (no face in front of the camera)
-#   3 beeps              = finished
+# Face detection accuracy test for MechDog (UT-01 in 07_test/test plan).
+# One trial = sit PRESENT_S seconds + leave ABSENT_S seconds. Run TRIALS trials per condition.
+# Follow the beeps:
+#   1 beep  = within GAP_S seconds sit down (do the CONDITION: normal work, head turned, ...)
+#   2 beeps = within GAP_S seconds leave (no face in front of the camera)
+#   3 beeps = finished
 # The GAP_S seconds after each beep are not scored.
-# On our MechDog the red eye light does not show (it stays blue), so we use beeps.
-# At the end it prints accuracy, precision, recall for each smoothing rule.
+#
+# Trial judge (same idea as sit_dog.py):
+#   sit   O = face seen within FIRST_S seconds, and never lost for MISS_S seconds or more
+#   leave O = face never seen
+# Each trial is saved to acc_result.txt on the MechDog right away (safe if USB drops).
 
 import time
 import Hiwonder
 import Hiwonder_IIC
 
 # ---------------- settings ----------------
-LABEL = "test"        # write the condition, e.g. "desk15cm_dist50_light_on"
-ROUNDS = 3            # one round = PRESENT_S + ABSENT_S
+CONDITION = "normal"  # normal / head_turned / head_down / dark
+TRIALS = 5            # 4 conditions x 5 trials = 20 (UT-01)
 PRESENT_S = 30
 ABSENT_S = 30
-GAP_S = 5             # yellow time between phases (not scored)
+GAP_S = 5             # time to move after a beep (not scored)
 SAMPLE_MS = 300
-SMOOTH_S = (0, 1, 2, 3)   # "face if seen in the last N seconds"
-# Raise the front of the body so the camera looks up at a seated face.
-# 11/18 low table, dist 50cm, height diff 30cm: 0 steps = no face, 12 steps (about 11 deg) = 10/10
-PITCH_STEPS = 13
+FIRST_S = 10          # sit: face must be seen within this many seconds
+MISS_S = 15           # sit: losing the face this long = "got up" in demo mode (AWAY_RESET)
+POSE = "down"         # "down" = lie down like when counting (Yuna's motion), "stand" = default pose
 
 # Body slot number -> number for Hiwonder_IIC.IIC() (they are swapped)
 SLOT_TO_IIC = {1: 2, 2: 1}
@@ -30,19 +33,8 @@ ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
-sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic (eye light)
-
-
-def led(r, g, b):
-    # index 0 (both eyes) did not work on our MechDog -> set eye 1 and eye 2
-    for eye in (1, 2):
-        try:
-            sonar.setRGB(eye, r, g, b)
-        except Exception as e:
-            print("led error:", e)
-
-
 buzzer = Hiwonder.Buzzer()
+read_errors = 0
 
 
 def beep(n):
@@ -64,95 +56,81 @@ def read_face():
         return 0
 
 
-T0 = time.ticks_ms()
-# Score while measuring (no big list -> no MemoryError)
-# counts[s] = [TP, FN, FP, TN] for smoothing rule s
-counts = {}
-for s in SMOOTH_S:
-    counts[s] = [0, 0, 0, 0]
-last_face_t = -100000
-read_errors = 0
-
-
-def record(truth, seconds):
-    global last_face_t
+def record(seconds):
+    # returns (first face time s or -1, longest miss s after the first face, frames seen, frames total)
     start = time.ticks_ms()
-    bits = bytearray()
+    first = -1
+    last = None
+    longest = 0
+    seen = 0
+    n = 0
     while time.ticks_diff(time.ticks_ms(), start) < seconds * 1000:
-        f = read_face()
-        t = time.ticks_diff(time.ticks_ms(), T0)
-        if f:
-            last_face_t = t
-        for s in SMOOTH_S:
-            pred = 1 if t - last_face_t <= s * 1000 else 0
-            c = counts[s]
-            if truth and pred:
-                c[0] += 1
-            elif truth:
-                c[1] += 1
-            elif pred:
-                c[2] += 1
-            else:
-                c[3] += 1
-        bits.append(49 if f else 48)
+        t = time.ticks_diff(time.ticks_ms(), start) / 1000
+        n += 1
+        if read_face():
+            seen += 1
+            if first < 0:
+                first = t
+            if last is not None and t - last > longest:
+                longest = t - last
+            last = t
         time.sleep_ms(SAMPLE_MS)
-    return bits.decode()
+    if last is not None and seconds - last > longest:
+        longest = seconds - last
+    return first, longest, seen, n
 
 
-def tilt():
-    # body tilt in degrees (shows the raised pose is still held)
-    if PITCH_STEPS:
-        return "tilt %.1f" % imu.read_angle()[1]
-    return ""
+def save(line):
+    print(line)
+    try:
+        with open("acc_result.txt", "a") as f:
+            f.write(line + "\n")
+    except Exception as e:
+        print("save error:", e)
 
 
-def gap(n_beeps, color):
-    led(color[0], color[1], color[2])
-    beep(n_beeps)
-    time.sleep(GAP_S)
+# ---------------- pose ----------------
+from HW_MechDog import MechDog
+mechdog = MechDog()
+time.sleep(1)
+mechdog.set_default_pose(duration = 500)
+time.sleep(1.5)
+if POSE == "down":
+    try:
+        from motion import play, setup
+        setup(mechdog)
+        play("down")
+    except Exception as e:
+        print("no motion.py, use built-in go_prone:", e)
+        mechdog.action_run("go_prone")
+        time.sleep(2)
 
-
-if PITCH_STEPS:
-    from HW_MechDog import MechDog
-    mechdog = MechDog()
-    imu = Hiwonder_IIC.MPU()
-    time.sleep(1)
-    mechdog.set_default_pose(duration = 500)
-    time.sleep(1.5)
-    for i in range(PITCH_STEPS):
-        mechdog.transform([0, 0, 0], [0, 1, 0], 80)
-        time.sleep_ms(150)
-    time.sleep(0.5)
-
-print("accuracy test start:", LABEL, "pitch steps", PITCH_STEPS)
 if ESP32CAM_ADDR not in cam.scan():
     beep(5)
     raise SystemExit("CAMERA NOT FOUND: check the 4-pin cable (camera box <-> body slot %d)" % CAM_SLOT)
 read_face()   # first read can be wrong, skip it
-for r in range(ROUNDS):
-    gap(1, (0, 255, 0))
-    print("round", r + 1, "/", ROUNDS, "PRESENT", record(1, PRESENT_S), tilt())
-    gap(2, (0, 0, 255))
-    print("round", r + 1, "/", ROUNDS, "ABSENT ", record(0, ABSENT_S), tilt())
+
+save("==== UT-01 %s, pose %s, %d trials ====" % (CONDITION, POSE, TRIALS))
+sit_ok = 0
+leave_ok = 0
+for r in range(TRIALS):
+    beep(1)
+    time.sleep(GAP_S)
+    first, miss, seen, n = record(PRESENT_S)
+    s_ok = 0 <= first <= FIRST_S and miss < MISS_S
+    beep(2)
+    time.sleep(GAP_S)
+    first2, miss2, seen2, n2 = record(ABSENT_S)
+    l_ok = seen2 == 0
+    sit_ok += s_ok
+    leave_ok += l_ok
+    save("trial %d/%d %s: sit %s (first face %.1fs, longest miss %.1fs, seen %d/%d) | leave %s (seen %d/%d)"
+         % (r + 1, TRIALS, CONDITION, "O" if s_ok else "X", first, miss, seen, n,
+            "O" if l_ok else "X", seen2, n2))
 beep(3)
 
-lines = ["---- result: %s ----" % LABEL, "camera read errors: %d" % read_errors]
-for s in SMOOTH_S:
-    tp, fn, fp, tn = counts[s]
-    n = tp + fn + fp + tn
-    acc = 100.0 * (tp + tn) / n if n else 0
-    pre = 100.0 * tp / (tp + fp) if tp + fp else 0
-    rec = 100.0 * tp / (tp + fn) if tp + fn else 0
-    lines.append("smooth %ds: accuracy %.1f%%  precision %.1f%%  recall %.1f%%  (TP %d FN %d FP %d TN %d, n %d)"
-                 % (s, acc, pre, rec, tp, fn, fp, tn, n))
-for line in lines:
-    print(line)
-# also save on MechDog, so the result is not lost if the USB connection drops
-try:
-    with open("acc_result.txt", "a") as f:
-        for line in lines:
-            f.write(line + "\n")
-    print("saved to acc_result.txt")
-except Exception as e:
-    print("save error:", e)
+total = 2 * TRIALS
+save("---- %s: sit O %d/%d (missed %d), leave O %d/%d (false face %d), all %d/%d = %.0f%%, read errors %d ----"
+     % (CONDITION, sit_ok, TRIALS, TRIALS - sit_ok, leave_ok, TRIALS, TRIALS - leave_ok,
+        sit_ok + leave_ok, total, 100.0 * (sit_ok + leave_ok) / total, read_errors))
 print("ACC_DONE")
