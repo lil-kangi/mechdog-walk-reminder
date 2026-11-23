@@ -1,7 +1,7 @@
 import time
 
 # safety: stop if this file got broken during Download (letters without line breaks)
-EXPECT = 2532
+EXPECT = 2710
 _f = open("demo_scenes.py")
 _t = _f.read()
 _f.close()
@@ -35,22 +35,26 @@ def next_scene(name):
 
 
 def wait_hand():
-    # hand near the blue eyes for 1 s (6553 = sonar fail, also a near hand)
-    print(">> put your hand on the blue eyes")
-    held = 0
+    # real readings under HAND_CM only (6553 fail value also comes with no hand)
+    # about half the readings fail even at 10 cm -> 3 hits, gaps under 1.5 s
+    print(">> put your hand 10 cm in front of the blue eyes")
+    hits = 0
+    last_hit = 0
     t_end = time.time() + HAND_WAIT
     while time.time() < t_end:
         try:
             d = sonar.getDistance()
         except Exception:
             d = 0
-        if 0 < d < HAND_CM or d > 6000:
-            held += 1
-            if held >= 5:
+        now = time.time()
+        if 0 < d < HAND_CM:
+            if now - last_hit > 1.5:
+                hits = 0
+            hits += 1
+            last_hit = now
+            if hits >= 3:
                 print("hand")
                 return
-        else:
-            held = 0
         time.sleep(0.2)
     print("no hand, go on")
 
