@@ -47,7 +47,7 @@ flowchart LR
 - 소리·표정·동작(FR-007, 11/20 합침): MechDog에 문유나의 파일 4개(`sound/dog_faces.py`, `sound/sound_face.py`, `motion/dog_moves.py`, `motion/motion.py`)를 먼저 올리고 `sit_dog.py`를 올린다. 방법은 [motion/README.md](../motion/README.md) "control 코드에 합치기"
   - 이벤트마다 소리·표정(`react`) → 동작(`play`) 순서. 파일이 없거나 에러가 나도 내장 동작으로 계속 조른다
   - 맨 위 설정: `DEMO = True`(시연 모드: 10초 바라보기, 15초 놀자, 18초 앞발, 기다려 10초, 자리 비움 15초, 켜지면 삐), `WALK_S = 0.5`(약 10cm, 0 = 안 걷기), `REST_POSE = "down"`(엎드려서 세기), `SOUND_VOLUME = 90`(아람 MP3는 90쯤부터 들려서 모든 소리 90, 0 = 유나 볼륨 그대로), `LOW_MV = 0`(배터리 경고 끔, 실측 후 정함)
-  - 손 판단: 초음파 15cm 안이거나 측정 실패 값(6553.5)이 2초 계속되면 손 (손이 10~20cm면 측정 실패가 나옴, 11/20)
+  - 손 판단: 초음파 거리 값이 15cm 안으로 2초 나오면 손. 측정 실패 값(6553.5)은 손이 아님 (11/23: 사람이 없어도 측정 실패가 길게 나와 손으로 착각함). 손을 잘 못 잡는 문제는 남음 → 수요일 회의 안건
 - 전원만 켜면 시작하기: MechDog의 `main.py`에 `import sit_dog`를 넣는다 (11/21 시연용, 원래 `main.py`는 `main_backup.py`). 끝나면 `main.py`를 `pass`로 되돌려야 앱 조종이 된다
 - 카메라 렌즈가 위를 보면 얼굴을 못 잡는다 → 렌즈 각도를 올려서 엎드린 자세 100% (11/20)
   - 연결: `sit_start`·`got_up_quiet` → `wait`, 단계 1~4 → `look`·`play_pose`·`come_and_paw`·`sulk`, `wait_start` → `hand`, `wait_end` → `look`(11/20 확정), `stretch_together` → `stretch`, `greet` → `welcome`

@@ -30,7 +30,6 @@ ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand
-SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often gives this (11/20)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
@@ -192,13 +191,14 @@ def read_face():
 
 def read_hand():
     # True if something is very close to the ultrasonic eyes
-    # Hand = close, or the sonar keeps failing (hand at 10~20 cm, 11/20 test).
-    # The judge needs it for HAND_HOLD seconds in a row, so short fails do not count.
+    # Hand = a real distance closer than HAND_CM.
+    # The sonar often gives 6553.5 (fail) even with nobody there (11/23 test),
+    # so a fail is NOT a hand. Better to miss a hand than to wait for no reason.
     try:
         d = sonar.getDistance()
     except Exception:
         return False
-    return 0 < d < HAND_CM or d >= SONAR_FAIL
+    return 0 < d < HAND_CM
 
 
 def do_action(name, wait):
