@@ -224,11 +224,13 @@ except Exception as e:
     print("no sound_face: no sound/face", e)
 
 try:
-    from motion import play, setup
+    from motion import play, setup, wait_steady, play_safe
     setup(mechdog)                 # share the same MechDog object (do not make two)
 except Exception as e:
     play = None
     print("no motion: built-in actions only", e)
+
+PAW_TILT = 18   # put the paw down if the body tilts more than this (degrees, Yuna 11/20)
 
 # judge event -> scene name in sound_face.py (None = no sound/face change)
 SCENE_FOR_EVENT = {
@@ -277,6 +279,30 @@ def move(name, times=1):
         do_action(fb[0], fb[1])
 
 
+def bark():
+    if react is None:
+        return
+    try:
+        sound_face.say(2)
+    except Exception as e:
+        print("sound error:", e)
+
+
+def paw_twice():
+    # Yuna's paw (11/20): wait until steady, one front paw up twice, bark between.
+    # The paw goes down if the body tilts more than PAW_TILT.
+    if play is not None:
+        try:
+            wait_steady()
+            play_safe("paw_a", PAW_TILT)
+            bark()
+            play_safe("paw_a", PAW_TILT)
+            return
+        except Exception as e:
+            print("motion error:", e)
+    do_action("handshake", 4)      # built-in paw if Yuna's files are missing
+
+
 def rest():
     # pose while counting / waiting for the owner
     if REST_POSE == "down":
@@ -295,14 +321,14 @@ def on_event(ev):
         move("playbow")
         move("stomp", 2)
         move("stand")                  # stand up again: in the bow pose the camera looks down (11/20)
-    elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + paw (built-in)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + one paw twice (Yuna)
         if WALK_S > 0:
             mechdog.set_default_pose(duration = 500)
             time.sleep(1)
             mechdog.move(80, 0)
             time.sleep(WALK_S)
             mechdog.move(0, 0)
-        do_action("handshake", 4)
+        paw_twice()
     elif ev == "stage4_sulk":          # still ignored
         move("down")
     elif ev == "wait_start":           # hand -> lie down and wait
