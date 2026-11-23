@@ -29,12 +29,12 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
-HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand
-SONAR_FAIL = 6000  # sonar gives 6553.5 when it fails. A hand at 10~20 cm often gives this (11/20)
+HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand (about 10 cm works best)
+HAND_KEEP = 1.5 # a near reading counts as "hand" for this many seconds (readings come and go, 11/23)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
-VOLUME_GAIN = 3 # Aram's MP3 is quiet: Yuna's volumes x3 for the demo (11/20). 1 = as is, max 90
+SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
@@ -172,6 +172,7 @@ mechdog.set_default_pose()
 time.sleep(1)
 
 cam_error_shown = False
+last_near = 0
 
 
 def read_face():
@@ -192,13 +193,20 @@ def read_face():
 
 def read_hand():
     # True if something is very close to the ultrasonic eyes
-    # Hand = close, or the sonar keeps failing (hand at 10~20 cm, 11/20 test).
-    # The judge needs it for HAND_HOLD seconds in a row, so short fails do not count.
+    # Hand = a real distance closer than HAND_CM.
+    # The sonar often gives 6553.5 (fail) even with nobody there (11/23 test),
+    # so a fail is NOT a hand. Better to miss a hand than to wait for no reason.
+    # Near readings come and go (12 cm, fail, 43 cm, 13 cm ...), so one near reading
+    # keeps "hand" for HAND_KEEP seconds. Without a hand no reading under 15 cm was seen.
+    global last_near
     try:
         d = sonar.getDistance()
     except Exception:
-        return False
-    return 0 < d < HAND_CM or d >= SONAR_FAIL
+        d = 0
+    now = time.time()
+    if 0 < d < HAND_CM:
+        last_near = now
+    return now - last_near < HAND_KEEP
 
 
 def do_action(name, wait):
@@ -215,20 +223,22 @@ def do_action(name, wait):
 try:
     import sound_face
     from sound_face import react
-    if VOLUME_GAIN != 1:
-        sound_face.VOLUME = min(90, int(sound_face.VOLUME * VOLUME_GAIN))
+    if SOUND_VOLUME:
+        sound_face.VOLUME = SOUND_VOLUME
         for _n in sound_face.VOLUME_BY_SOUND:
-            sound_face.VOLUME_BY_SOUND[_n] = min(90, int(sound_face.VOLUME_BY_SOUND[_n] * VOLUME_GAIN))
+            sound_face.VOLUME_BY_SOUND[_n] = SOUND_VOLUME
 except Exception as e:
     react = None
     print("no sound_face: no sound/face", e)
 
 try:
-    from motion import play, setup
+    from motion import play, setup, wait_steady, play_safe
     setup(mechdog)                 # share the same MechDog object (do not make two)
 except Exception as e:
     play = None
     print("no motion: built-in actions only", e)
+
+PAW_TILT = 18   # put the paw down if the body tilts more than this (degrees, Yuna 11/20)
 
 # judge event -> scene name in sound_face.py (None = no sound/face change)
 SCENE_FOR_EVENT = {
@@ -277,6 +287,30 @@ def move(name, times=1):
         do_action(fb[0], fb[1])
 
 
+def bark():
+    if react is None:
+        return
+    try:
+        sound_face.say(2)
+    except Exception as e:
+        print("sound error:", e)
+
+
+def paw_twice():
+    # Yuna's paw (11/20): wait until steady, one front paw up twice, bark between.
+    # The paw goes down if the body tilts more than PAW_TILT.
+    if play is not None:
+        try:
+            wait_steady()
+            play_safe("paw_a", PAW_TILT)
+            bark()
+            play_safe("paw_a", PAW_TILT)
+            return
+        except Exception as e:
+            print("motion error:", e)
+    do_action("handshake", 4)      # built-in paw if Yuna's files are missing
+
+
 def rest():
     # pose while counting / waiting for the owner
     if REST_POSE == "down":
@@ -294,14 +328,15 @@ def on_event(ev):
     elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
         move("playbow")
         move("stomp", 2)
-    elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + paw (built-in)
+        move("stand")                  # stand up again: in the bow pose the camera looks down (11/20)
+    elif ev == "stage3_come_and_paw":  # 32 min: walk (WALK_S) + one paw twice (Yuna)
         if WALK_S > 0:
             mechdog.set_default_pose(duration = 500)
             time.sleep(1)
             mechdog.move(80, 0)
             time.sleep(WALK_S)
             mechdog.move(0, 0)
-        do_action("handshake", 4)
+        paw_twice()
     elif ev == "stage4_sulk":          # still ignored
         move("down")
     elif ev == "wait_start":           # hand -> lie down and wait

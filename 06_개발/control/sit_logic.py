@@ -18,6 +18,21 @@ STAGE_TIMES = [25 * UNIT, 30 * UNIT, 32 * UNIT, 45 * UNIT]
 STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
 WAIT_TIME = 15 * UNIT
 
+# Demo mode times in seconds. Same numbers as the DEMO block in sit_dog.py.
+DEMO_STAGE_TIMES = [10, 15, 18, 30]
+DEMO_WAIT_TIME = 10
+DEMO_AWAY_RESET = 15
+
+
+def use_demo():
+    # switch this module to demo times (used by sim_pc.py; sit_dog.py has DEMO = True)
+    global STAGE_TIMES, WAIT_TIME, AWAY_RESET, UNIT
+    UNIT = 1
+    STAGE_TIMES = list(DEMO_STAGE_TIMES)
+    WAIT_TIME = DEMO_WAIT_TIME
+    AWAY_RESET = DEMO_AWAY_RESET
+
+
 IDLE = "IDLE"
 SITTING = "SITTING"        # counting, not nagging yet
 NAGGING = "NAGGING"        # stage 1..3
