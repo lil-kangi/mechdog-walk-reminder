@@ -29,7 +29,8 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
-HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand
+HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand (about 10 cm works best)
+HAND_KEEP = 1.5 # a near reading counts as "hand" for this many seconds (readings come and go, 11/23)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
@@ -171,6 +172,7 @@ mechdog.set_default_pose()
 time.sleep(1)
 
 cam_error_shown = False
+last_near = 0
 
 
 def read_face():
@@ -194,11 +196,17 @@ def read_hand():
     # Hand = a real distance closer than HAND_CM.
     # The sonar often gives 6553.5 (fail) even with nobody there (11/23 test),
     # so a fail is NOT a hand. Better to miss a hand than to wait for no reason.
+    # Near readings come and go (12 cm, fail, 43 cm, 13 cm ...), so one near reading
+    # keeps "hand" for HAND_KEEP seconds. Without a hand no reading under 15 cm was seen.
+    global last_near
     try:
         d = sonar.getDistance()
     except Exception:
-        return False
-    return 0 < d < HAND_CM
+        d = 0
+    now = time.time()
+    if 0 < d < HAND_CM:
+        last_near = now
+    return now - last_near < HAND_KEEP
 
 
 def do_action(name, wait):
