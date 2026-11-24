@@ -36,6 +36,7 @@ WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
+BATTERY_DEMO_S = 8  # DEMO only: show the battery scene this many s after greet (0 = off, Yuna 11/23)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
 AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
@@ -372,6 +373,7 @@ judge = SitJudge(unit = UNIT)
 last_seen_print = None
 battery_warned = False
 last_battery = 0
+battery_demo_at = 0
 print("sit_dog start", "DEMO" if DEMO else "UNIT=%d" % UNIT)
 try:
     Hiwonder.Buzzer().playTone(1500, 300, True)   # start beep
@@ -391,6 +393,14 @@ while True:
 
     for ev in judge.update(face, hand, now):
         on_event(ev)
+        if DEMO and BATTERY_DEMO_S and ev == "greet":
+            battery_demo_at = time.time() + BATTERY_DEMO_S
+
+    if battery_demo_at and time.time() >= battery_demo_at:
+        battery_demo_at = 0
+        print("battery_demo")
+        show_scene("battery")          # whine + tired face (demo of the battery scene)
+        move("down")
 
     if now - last_battery >= 10:
         last_battery = now
