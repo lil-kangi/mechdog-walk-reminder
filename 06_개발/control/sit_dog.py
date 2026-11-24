@@ -30,13 +30,14 @@ ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand (about 10 cm works best)
-HAND_KEEP = 1.5 # a near reading counts as "hand" for this many seconds (readings come and go, 11/23)
+HAND_HITS = 3   # hand = this many near readings ...
+HAND_WINDOW_MS = 5000  # ... within the last 5 s (readings come and go, Yuna 11/24)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
 LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
-BATTERY_DEMO_S = 8  # DEMO only: show the battery scene this many s after greet (0 = off, Yuna 11/23)
+BATTERY_DEMO_S = 2  # DEMO only: battery scene this many s after greet, then the demo ends (0 = off, Yuna 11/24)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
 AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
@@ -165,6 +166,10 @@ class SitJudge:
 
 
 # ---------------- hardware ----------------
+# read_hand() already needs HAND_HITS readings in HAND_WINDOW_MS, so no extra hold time here.
+# (sit_logic.py keeps HAND_HOLD = 2 for the PC test with a simple hand on/off)
+HAND_HOLD = 0
+
 mechdog = MechDog()
 cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
 sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic
@@ -173,7 +178,7 @@ mechdog.set_default_pose()
 time.sleep(1)
 
 cam_error_shown = False
-last_near = 0
+hand_hits = []
 
 
 def read_face():
@@ -193,21 +198,20 @@ def read_face():
 
 
 def read_hand():
-    # True if something is very close to the ultrasonic eyes
-    # Hand = a real distance closer than HAND_CM.
-    # The sonar often gives 6553.5 (fail) even with nobody there (11/23 test),
-    # so a fail is NOT a hand. Better to miss a hand than to wait for no reason.
-    # Near readings come and go (12 cm, fail, 43 cm, 13 cm ...), so one near reading
-    # keeps "hand" for HAND_KEEP seconds. Without a hand no reading under 15 cm was seen.
-    global last_near
+    # Hand = HAND_HITS real readings closer than HAND_CM within HAND_WINDOW_MS.
+    # A fail (6553.5) is NOT a hand: the sonar fails even with nobody there (11/23).
+    # Near readings come and go, so count them in a time window (Yuna 11/24:
+    # no hand 30 tries -> 0 near readings, hand 10 cm -> 19 in a row).
     try:
         d = sonar.getDistance()
     except Exception:
         d = 0
-    now = time.time()
+    t = time.ticks_ms()
     if 0 < d < HAND_CM:
-        last_near = now
-    return now - last_near < HAND_KEEP
+        hand_hits.append(t)
+    while hand_hits and time.ticks_diff(t, hand_hits[0]) > HAND_WINDOW_MS:
+        hand_hits.pop(0)
+    return len(hand_hits) >= HAND_HITS
 
 
 def do_action(name, wait):
@@ -398,9 +402,11 @@ while True:
 
     if battery_demo_at and time.time() >= battery_demo_at:
         battery_demo_at = 0
-        print("battery_demo")
+        print("battery low (demo)")
         show_scene("battery")          # whine + tired face (demo of the battery scene)
         move("down")
+        print("demo end")              # turn the power off and on to start again
+        break
 
     if now - last_battery >= 10:
         last_battery = now
