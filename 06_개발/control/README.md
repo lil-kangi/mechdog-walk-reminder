@@ -3,10 +3,59 @@
 | 파일 | 내용 |
 | --- | --- |
 | `nag_timer.py` | 앉은 시간에 따라 조르기 3단계 동작 (카메라 없이 시간만으로 동작하는 뼈대) |
-| `sit_dog.py` | 카메라 + 초음파 손 + 판단 + 동작을 합친 MechDog용 파일 (11/18 상태 흐름 추가, PC 가짜 하드웨어로 확인, 실물 확인 전) |
+| `sit_dog.py` | 카메라 + 초음파 손 + 판단 + 동작·소리·표정을 합친 MechDog용 파일 (시연 모드로 장면 1~6 실물 확인, 11/23) |
 | `sit_logic.py` | 판단 규칙만 들어 있는 파일 (PC와 MechDog 둘 다에서 동작) |
 | `sim_pc.py` | PC에서 가짜 카메라·가짜 손으로 판단 규칙을 시험하는 파일 (실제 시간 7개 + 시연 모드 4개, PASS/FAIL 자동 확인) |
 | `battery_log.py` | 배터리 실측: 30초마다 전압을 MechDog 안 `battery_log.txt`에 기록 (WBS 2.2.2) |
+| `deploy.ps1` | MechDog에 파일 7개를 올리고 깨짐 없는지 확인, 시연 켜기/끄기 (편집기 없이, WBS 3.2.4) |
+
+&nbsp;
+
+## 팀원 MechDog에 올리기 (deploy.ps1, WBS 3.2.4)
+
+편집기 없이 VS Code 터미널(또는 Claude Code)에서 한 줄로 올리고, 한 글자도 안 빠졌는지 확인한다.
+Claude Code에는 "control README의 '팀원 MechDog에 올리기'대로 내 MechDog에 올려 줘"라고 하면 된다.
+
+**1. 하드웨어 먼저 (전원 끄고)**
+
+| 확인 | 내용 |
+| --- | --- |
+| 칸 | 카메라 1번, MP3 2번, 도트 3번 (몸통에 적힌 번호) |
+| 카메라 렌즈 | 위(천장)를 보면 얼굴 0% → 앉은 얼굴 쪽으로 올림 (11/20) |
+| 카메라 케이블 | 초음파 눈(파란 불) 앞을 지나가지 않게 뒤로 빼서 고정 (11/23) |
+| 카메라 프로그램 | 얼굴 인식 프로그램이 들어 있어야 함 → `06_개발/vision/README.md` |
+| MP3 카드 | `MP3` 폴더에 `0001.mp3`~`0007.mp3` → `06_개발/sound/README.md` |
+
+**2. 올리기 (USB 연결, 전원 켜기, Hiwonder 편집기는 닫기)**
+
+COM 포트 번호 찾기 (보통 `COM4`, 다를 수 있음):
+
+```
+powershell -Command "[System.IO.Ports.SerialPort]::GetPortNames()"
+```
+
+저장소 폴더에서:
+
+```
+powershell -ExecutionPolicy Bypass -File 06_개발/control/deploy.ps1 -Port COM4
+```
+
+- 파일 7개(`dog_faces.py`, `sound_face.py`, `dog_moves.py`, `motion.py`, `sit_dog.py`, `battery_log.py`, `accuracy_test.py`)를 조각으로 나눠 쓰고 다시 읽어서 비교한다 → 마지막에 `ALL OK: 7 files`
+- `BROKEN`이나 `upload failed`가 나오면 MechDog 전원을 껐다 켜고 다시 실행 (MechDog 메모리가 차면 실패함)
+- 올리지 않고 확인만: `-Mode check`
+
+**3. 시연 켜기 / 끄기**
+
+| 하고 싶은 것 | 명령 끝에 붙이기 | 그다음 |
+| --- | --- | --- |
+| 전원만 켜면 시연 시작 | `-Mode demo_on` | USB 빼고 전원 껐다 켜기 → 엎드림 → "삐" |
+| 원래대로 (앱 조종) | `-Mode demo_off` | 시연이 끝나면 꼭 |
+
+**4. MechDog마다 다를 수 있는 것** (`sit_dog.py` 맨 위)
+
+- `SOUND_VOLUME = 90`: 아람 MP3는 90쯤부터 들림. 너무 크면 `0`(유나 볼륨 그대로)이나 `60`으로 바꾸고 다시 올리기
+- `WALK_S = 0.5`: 책상이 좁으면 `0`(안 걷기)
+- 손 대는 위치: 초음파 눈보다 조금 낮게 10cm 앞에 손바닥을 살짝 비스듬히 2~3초 (11/23 아람 MechDog)
 
 &nbsp;
 
