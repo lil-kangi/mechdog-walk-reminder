@@ -161,34 +161,43 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
     play("down")       # tired, lie down
 ```
 
-**6. 손 판단 `read_hand` 바꾸기 (11/23, 손 대기가 안 되던 것 고침)**
+**6. 손 판단 `read_hand` 바꾸기 (11/23 → 11/24 다시 고침)**
 
-초음파를 단계별로 재 보니 (`sonar_test.py`, 21번씩): 앞에 앉기·손 20cm·비키기는 전부 실패 값(6553.5), 손 10cm는 10번만 정상(9~11cm). 손이 없어도 실패 값이 나와서 "실패 값 = 손"으로는 구분이 안 되고, 10cm에서도 절반은 실패라 2초 계속을 못 채움.
+- 11/23: 초음파를 단계별로 재 보니 (`sonar_test.py`, 21번씩) 손이 없어도 실패 값(6553.5)이 나와서 "실패 값 = 손"으로는 구분이 안 됨 → 15cm 안 정상 값만 손으로 봄
+- 11/24: 그래도 앞발 뒤 손 대기가 자주 안 먹힘. 손이 잡혔다 끊겼다 해서 "2초 계속"을 못 채움 → **"5초 안에 15cm 안 값이 3번 잡히면 손"**으로 바꿈
+  - 손 없이 30번: 15cm 안 값 0번 / 손 10cm 30번: 19번 연속 잡힘 (스피커 끈 뒤)
+  - 가만히 대면 1~2초, 작게 쓰다듬어도 됨
 
 ```python
-_last_hand = 0
+HAND_HOLD = 0           # read_hand already needs 3 readings in 5 s
+
+_hits = []
 def read_hand():
-    global _last_hand
     try:
         d = sonar.getDistance()
     except Exception:
         d = 0
-    now = time.time()
+    t = time.ticks_ms()
     if 0 < d < HAND_CM:             # real reading only, 6553.5 is not a hand
-        _last_hand = now
-    return now - _last_hand < 1.5   # keep "hand" 1.5 s (half the readings fail)
+        _hits.append(t)
+        print("  sonar", d)
+    while _hits and time.ticks_diff(t, _hits[0]) > 5000:
+        _hits.pop(0)
+    return len(_hits) >= 3          # 3 readings in the last 5 s = hand
 ```
 
-- 손은 파란 눈 정면 10cm에 손바닥 펴서 3초
+- 손은 도트 얼굴 앞이 아니라 **파란 초음파 눈 높이** 정면 10cm, 손바닥 펴서
+- **옆에 켜진 스피커가 있으면 실패 값만 나옴** → 끄거나 치우기 (11/24)
 - 카메라 케이블이 초음파 눈 앞으로 내려오면 실패 값만 나옴 → 뒤쪽으로 빼서 고정 (케이블이 초음파 판 위에서 끝나고, 은색 테두리 두 개 앞에는 아무것도 없게)
-- 문유나 MechDog에서 손 대기 → 기다려 → 다시 조름까지 확인 (11/23)
+- 문유나 MechDog에서 손 대기 → 기다려 → 다시 조름 → 두 번째 손 대기 무시(`hand_ignored`)까지 확인 (11/24)
 
-**7. 시연 모드에서 배터리 부족 장면 보여 주기 (11/23)**
+**7. 시연 모드에서 배터리 부족 장면 보여 주기 (11/23 → 11/24 다시 고침)**
 
-`LOW_MV = 0`이면 배터리 장면이 안 나와서 11/21 시연 때 안 보였음. 시연 모드에서는 반기기 8초 뒤에 일부러 띄운다.
+`LOW_MV = 0`이면 배터리 장면이 안 나와서 11/21 시연 때 안 보였음. 시연 모드에서는 반기기 2초 뒤에 일부러 띄우고 시연을 끝낸다.
+(11/23에는 8초 뒤였는데, 앉은 시간이 반기기 시작부터 세져서 10초째 바라보기와 겹치고 바로 낑낑으로 넘어감)
 
 ```python
-BATTERY_DEMO_S = 8      # DEMO only: battery scene this many s after greet (0 = off)
+BATTERY_DEMO_S = 2      # DEMO only: battery scene this many s after greet, then the demo ends (0 = off)
 battery_demo_at = 0     # before the main loop
 
 # in the main loop, instead of the plain for loop:
@@ -198,8 +207,11 @@ battery_demo_at = 0     # before the main loop
             battery_demo_at = time.time() + BATTERY_DEMO_S
     if battery_demo_at and time.time() >= battery_demo_at:
         battery_demo_at = 0
+        print("battery low (demo)")
         show_scene("battery")
         move("down")
+        print("demo end")
+        break
 ```
 
 - 코드에 한글 금지 (주석, print 포함)
