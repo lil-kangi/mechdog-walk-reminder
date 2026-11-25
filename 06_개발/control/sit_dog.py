@@ -36,7 +36,10 @@ WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
-LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
+LOW_BATTERY_MIN = 100  # battery scene this many minutes after power on (0 = off).
+                       # Battery test 11/24: full charge lasted about 125 min -> 100 min = about 20% left.
+                       # Voltage can not be used: with the dot matrix in slot 3, Battery_power() is always 12432 (11/25).
+                       # So start with a full charge.
 BATTERY_DEMO_S = 2  # DEMO only: battery scene this many s after greet, then the demo ends (0 = off, Yuna 11/24)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
@@ -356,18 +359,14 @@ def on_event(ev):
         rest()
 
 
-def check_battery():
-    # LOW_MV = 0 -> off (set after the battery test 11/22~23)
+def check_battery(now):
+    # time based: LOW_BATTERY_MIN minutes after power on -> battery scene once
     global battery_warned
-    if not LOW_MV or battery_warned:
+    if not LOW_BATTERY_MIN or battery_warned:
         return
-    try:
-        mv = Hiwonder.Battery_power()
-    except Exception:
-        return
-    if 0 < mv < LOW_MV:
+    if now - power_on_at >= LOW_BATTERY_MIN * 60:
         battery_warned = True
-        print("battery low:", mv)
+        print("battery low: %d min after power on" % LOW_BATTERY_MIN)
         show_scene("battery")      # whine + tired face
         move("down")
 
@@ -376,6 +375,7 @@ def check_battery():
 judge = SitJudge(unit = UNIT)
 last_seen_print = None
 battery_warned = False
+power_on_at = time.time()
 last_battery = 0
 battery_demo_at = 0
 print("sit_dog start", "DEMO" if DEMO else "UNIT=%d" % UNIT)
@@ -410,6 +410,6 @@ while True:
 
     if now - last_battery >= 10:
         last_battery = now
-        check_battery()
+        check_battery(now)
 
     time.sleep(0.2)

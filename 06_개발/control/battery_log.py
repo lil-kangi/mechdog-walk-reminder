@@ -4,7 +4,8 @@
 # The file stays even after the battery dies -> read it next time.
 #
 # Start without USB: put "import battery_log" in main.py, unplug USB, turn the power on.
-# (With USB plugged in, the PC power mixes in and the reading is wrong, 11/23: 12432 mV)
+# Unplug the dot matrix (slot 3) to get real voltage: with it, Battery_power() is always 12432 (11/25).
+# Without voltage the 6.8 V stop does not work -> the battery just runs out (about 125 min, 11/24).
 #
 # The factory low-battery beep is turned off while logging (Hiwonder.disableLowPowerAlarm).
 # So this program beeps by itself and stops logging below STOP_MV (protect the battery).

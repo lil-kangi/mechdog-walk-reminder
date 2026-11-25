@@ -35,6 +35,12 @@ $Files = @(
 )
 $latin = [System.Text.Encoding]::GetEncoding(28591)
 
+if ([System.IO.Ports.SerialPort]::GetPortNames() -notcontains $Port) {
+    Write-Host "$Port not found. Plug in the USB cable firmly and turn the MechDog on."
+    Write-Host ("Ports now: " + (([System.IO.Ports.SerialPort]::GetPortNames()) -join ", "))
+    exit 1
+}
+
 function Invoke-Device([string]$code, [int]$timeoutMs = 15000) {
     # run MicroPython code through raw REPL and return what it printed
     $p = New-Object System.IO.Ports.SerialPort $Port, 115200, "None", 8, "One"
@@ -93,7 +99,7 @@ function Test-Files {
         if ($out -match "R (\d+) ([0-9a-f]{64})" -and $Matches[2] -eq $sha) {
             Write-Host ("OK      {0} ({1} bytes)" -f $name, $Matches[1])
         } else {
-            Write-Host ("BROKEN  {0} -> run upload again" -f $name); $bad++
+            Write-Host ("DIFF    {0} -> old version, missing or broken: run upload" -f $name); $bad++
         }
     }
     return $bad
@@ -107,19 +113,20 @@ if ($Mode -eq "upload") {
         for ($i = 0; $i -lt $data.Length; $i += 1500) {
             $part = $data[$i..([Math]::Min($i + 1500, $data.Length) - 1)]
             $b64 = [Convert]::ToBase64String([byte[]]$part)
-            $mode = if ($i -eq 0) { "wb" } else { "ab" }
-            $code = "import gc`ngc.collect()`nimport ubinascii`nf = open('$name', '$mode')`nf.write(ubinascii.a2b_base64('$b64'))`nf.close()`nprint('PART_OK')`n"
+            # not $mode: PowerShell names ignore case, so it would be the same as $Mode above
+            $writeMode = if ($i -eq 0) { "wb" } else { "ab" }
+            $code = "import gc`ngc.collect()`nimport ubinascii`nf = open('$name', '$writeMode')`nf.write(ubinascii.a2b_base64('$b64'))`nf.close()`nprint('PART_OK')`n"
             $out = Invoke-Device $code
             if ($out -notmatch "PART_OK") { throw "upload failed at $name byte $i : $out (turn the MechDog off and on, then try again)" }
         }
     }
     Write-Host "--- check ---"
     $bad = Test-Files
-    if ($bad -eq 0) { Write-Host "ALL OK: $($Files.Count) files" } else { Write-Host "$bad file(s) broken" }
+    if ($bad -eq 0) { Write-Host "ALL OK: $($Files.Count) files" } else { Write-Host "$bad file(s) broken -> run upload again" }
 }
 elseif ($Mode -eq "check") {
     $bad = Test-Files
-    if ($bad -eq 0) { Write-Host "ALL OK: $($Files.Count) files" } else { Write-Host "$bad file(s) broken" }
+    if ($bad -eq 0) { Write-Host "ALL OK: $($Files.Count) files" } else { Write-Host "$bad file(s) different from this repository" }
 }
 elseif ($Mode -eq "demo_on") {
     $code = "import os`nif 'main_backup.py' not in os.listdir():`n    f = open('main.py'); old = f.read(); f.close()`n    f = open('main_backup.py', 'w'); f.write(old); f.close()`n    print('backup saved: main_backup.py', len(old))`nf = open('main.py', 'w'); f.write('import time\ntime.sleep(1)\nimport sit_dog\n'); f.close()`nprint('main.py -> import sit_dog')`n"
