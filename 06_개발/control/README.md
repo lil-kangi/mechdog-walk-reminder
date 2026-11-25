@@ -41,8 +41,10 @@ powershell -ExecutionPolicy Bypass -File 06_개발/control/deploy.ps1 -Port COM4
 ```
 
 - 파일 7개(`dog_faces.py`, `sound_face.py`, `dog_moves.py`, `motion.py`, `sit_dog.py`, `battery_log.py`, `accuracy_test.py`)를 조각으로 나눠 쓰고 다시 읽어서 비교한다 → 마지막에 `ALL OK: 7 files`
-- `BROKEN`이나 `upload failed`가 나오면 MechDog 전원을 껐다 켜고 다시 실행 (MechDog 메모리가 차면 실패함)
-- 올리지 않고 확인만: `-Mode check`
+- `DIFF`나 `upload failed`가 나오면 MechDog 전원을 껐다 켜고 다시 실행 (MechDog 메모리가 차면 실패함)
+- `COM4 not found`가 나오면 USB를 끝까지 꽂고 MechDog 전원을 켠다
+- 올리지 않고 확인만: `-Mode check` (`DIFF` = MechDog 파일이 옛날 버전이거나 깨짐 → 올리기)
+- 11/25 조아람 MechDog 실물: 7개 2분, `ALL OK`
 
 **3. 시연 켜기 / 끄기**
 
