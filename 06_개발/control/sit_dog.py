@@ -29,7 +29,9 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
-HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand (about 10 cm works best)
+HAND_CM = 20    # hand closer than this to the ultrasonic eyes = hand. Flat palm in front of both eyes.
+                # 11/25: sonar reads 4-5 cm more than real. Lying down, the hand can not get closer
+                # than 16-17 cm -> 15 missed all (0/5), 20 got 3/5. No hand: never under 20 (min 21).
 HAND_HITS = 3   # hand = this many near readings ...
 HAND_WINDOW_MS = 5000  # ... within the last 5 s (readings come and go, Yuna 11/24)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
