@@ -29,13 +29,20 @@ CAM_SLOT = 1    # camera cable is in body slot 1
 ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
-HAND_CM = 15    # hand closer than this to the ultrasonic eyes = hand (about 10 cm works best)
-HAND_KEEP = 1.5 # a near reading counts as "hand" for this many seconds (readings come and go, 11/23)
+HAND_CM = 20    # hand closer than this to the ultrasonic eyes = hand. Flat palm in front of both eyes.
+                # 11/25: sonar reads 4-5 cm more than real. Lying down, the hand can not get closer
+                # than 16-17 cm -> 15 missed all (0/5), 20 got 3/5. No hand: never under 20 (min 21).
+HAND_HITS = 3   # hand = this many near readings ...
+HAND_WINDOW_MS = 5000  # ... within the last 5 s (readings come and go, Yuna 11/24)
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
-LOW_MV = 0      # battery warning in mV, 0 = off (set after battery test 11/22~23)
+LOW_BATTERY_MIN = 100  # battery scene this many minutes after power on (0 = off).
+                       # Battery test 11/24: full charge lasted about 125 min -> 100 min = about 20% left.
+                       # Voltage can not be used: with the dot matrix in slot 3, Battery_power() is always 12432 (11/25).
+                       # So start with a full charge.
+BATTERY_DEMO_S = 2  # DEMO only: battery scene this many s after greet, then the demo ends (0 = off, Yuna 11/24)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
 AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
@@ -164,6 +171,10 @@ class SitJudge:
 
 
 # ---------------- hardware ----------------
+# read_hand() already needs HAND_HITS readings in HAND_WINDOW_MS, so no extra hold time here.
+# (sit_logic.py keeps HAND_HOLD = 2 for the PC test with a simple hand on/off)
+HAND_HOLD = 0
+
 mechdog = MechDog()
 cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
 sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic
@@ -172,7 +183,7 @@ mechdog.set_default_pose()
 time.sleep(1)
 
 cam_error_shown = False
-last_near = 0
+hand_hits = []
 
 
 def read_face():
@@ -192,21 +203,20 @@ def read_face():
 
 
 def read_hand():
-    # True if something is very close to the ultrasonic eyes
-    # Hand = a real distance closer than HAND_CM.
-    # The sonar often gives 6553.5 (fail) even with nobody there (11/23 test),
-    # so a fail is NOT a hand. Better to miss a hand than to wait for no reason.
-    # Near readings come and go (12 cm, fail, 43 cm, 13 cm ...), so one near reading
-    # keeps "hand" for HAND_KEEP seconds. Without a hand no reading under 15 cm was seen.
-    global last_near
+    # Hand = HAND_HITS real readings closer than HAND_CM within HAND_WINDOW_MS.
+    # A fail (6553.5) is NOT a hand: the sonar fails even with nobody there (11/23).
+    # Near readings come and go, so count them in a time window (Yuna 11/24:
+    # no hand 30 tries -> 0 near readings, hand 10 cm -> 19 in a row).
     try:
         d = sonar.getDistance()
     except Exception:
         d = 0
-    now = time.time()
+    t = time.ticks_ms()
     if 0 < d < HAND_CM:
-        last_near = now
-    return now - last_near < HAND_KEEP
+        hand_hits.append(t)
+    while hand_hits and time.ticks_diff(t, hand_hits[0]) > HAND_WINDOW_MS:
+        hand_hits.pop(0)
+    return len(hand_hits) >= HAND_HITS
 
 
 def do_action(name, wait):
@@ -351,18 +361,14 @@ def on_event(ev):
         rest()
 
 
-def check_battery():
-    # LOW_MV = 0 -> off (set after the battery test 11/22~23)
+def check_battery(now):
+    # time based: LOW_BATTERY_MIN minutes after power on -> battery scene once
     global battery_warned
-    if not LOW_MV or battery_warned:
+    if not LOW_BATTERY_MIN or battery_warned:
         return
-    try:
-        mv = Hiwonder.Battery_power()
-    except Exception:
-        return
-    if 0 < mv < LOW_MV:
+    if now - power_on_at >= LOW_BATTERY_MIN * 60:
         battery_warned = True
-        print("battery low:", mv)
+        print("battery low: %d min after power on" % LOW_BATTERY_MIN)
         show_scene("battery")      # whine + tired face
         move("down")
 
@@ -371,7 +377,9 @@ def check_battery():
 judge = SitJudge(unit = UNIT)
 last_seen_print = None
 battery_warned = False
+power_on_at = time.time()
 last_battery = 0
+battery_demo_at = 0
 print("sit_dog start", "DEMO" if DEMO else "UNIT=%d" % UNIT)
 try:
     Hiwonder.Buzzer().playTone(1500, 300, True)   # start beep
@@ -391,9 +399,19 @@ while True:
 
     for ev in judge.update(face, hand, now):
         on_event(ev)
+        if DEMO and BATTERY_DEMO_S and ev == "greet":
+            battery_demo_at = time.time() + BATTERY_DEMO_S
+
+    if battery_demo_at and time.time() >= battery_demo_at:
+        battery_demo_at = 0
+        print("battery low (demo)")
+        show_scene("battery")          # whine + tired face (demo of the battery scene)
+        move("down")
+        print("demo end")              # turn the power off and on to start again
+        break
 
     if now - last_battery >= 10:
         last_battery = now
-        check_battery()
+        check_battery(now)
 
     time.sleep(0.2)
