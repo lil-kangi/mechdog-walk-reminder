@@ -19,7 +19,7 @@ STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
 WAIT_TIME = 15 * UNIT
 
 # Demo mode times in seconds. Same numbers as the DEMO block in sit_dog.py.
-DEMO_STAGE_TIMES = [10, 15, 18, 30]
+DEMO_STAGE_TIMES = [10, 15, 18, 55]   # sulk 55 s: the paw takes about 20 s, then stand about 15 s for the hand (11/26)
 DEMO_WAIT_TIME = 10
 DEMO_AWAY_RESET = 15
 
