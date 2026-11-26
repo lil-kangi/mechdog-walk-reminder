@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>얼굴 인식 모니터</title>
+<style>
+:root {
+  --bg: #f6f6f3; --card: #ffffff; --ink: #1c1c1a; --muted: #6b6b66; --line: #e3e3de;
+  --on: #1f8a4c; --on-bg: #e4f3ea; --off: #b4442f; --off-bg: #f8e6e2;
+  --accent: #2d4fb3; --warn: #a36a00; --warn-bg: #fbf0d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141413; --card: #1d1d1b; --ink: #ececea; --muted: #9a9a94; --line: #2e2e2b;
+    --on: #4cc27e; --on-bg: #17301f; --off: #e07a63; --off-bg: #3a1e18;
+    --accent: #7f9cf0; --warn: #e6b04a; --warn-bg: #362a12;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 13px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+.pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--line); color: var(--muted); }
+.pill.live { background: var(--on-bg); color: var(--on); }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(12, 1fr); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; } .c6 { grid-column: span 6; }
+@media (max-width: 760px) { .c4, .c6, .c8 { grid-column: span 12; } }
+.label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+#faceCard.on { background: var(--on-bg); border-color: transparent; }
+#faceCard.on .big { color: var(--on); }
+#faceCard.off { background: var(--off-bg); border-color: transparent; }
+#faceCard.off .big { color: var(--off); }
+.num { font-variant-numeric: tabular-nums; }
+.banner { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.banner.show { display: block; }
+.timeline { position: relative; height: 54px; margin-top: 10px; }
+.track { position: absolute; left: 0; right: 0; top: 20px; height: 8px; border-radius: 4px; background: var(--line); }
+.fill { position: absolute; left: 0; top: 20px; height: 8px; border-radius: 4px; background: var(--accent); width: 0; transition: width .3s; }
+.mark { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
+.mark::after { content: ""; display: block; width: 2px; height: 30px; background: var(--line); margin: 2px auto 0; }
+.mark.low { top: 14px; display: flex; flex-direction: column-reverse; }
+.mark.low::after { height: 16px; margin: 0 auto 2px; }
+.mark.end { transform: translateX(-100%); text-align: right; }
+.mark.end::after { margin-right: 0; }
+.mark.hit { color: var(--accent); font-weight: 600; }
+.mark.hit::after { background: var(--accent); }
+.strip { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--line); margin-top: 8px; }
+.strip span { flex: 1; }
+.strip .y { background: var(--on); } .strip .n { background: var(--off); opacity: .55; } .strip .u { background: transparent; }
+.stats { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 10px; }
+.stats div b { display: block; font-size: 20px; }
+ul.log { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; }
+ul.log li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+ul.log time { color: var(--muted); font-size: 12px; min-width: 62px; padding-top: 2px; }
+pre { margin: 0; max-height: 220px; overflow: auto; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.help { color: var(--muted); font-size: 13px; }
+.help ol { margin: 6px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>얼굴 인식 모니터</h1>
+      <div class="sub">MechDog USB 출력으로 얼굴·상태를 실시간 표시 (크롬·엣지)</div>
+    </div>
+    <div class="btns">
+      <span id="conn" class="pill">연결 안 됨</span>
+      <button id="btnConnect" class="primary">연결</button>
+      <button id="btnRestart" disabled>MechDog 재시작</button>
+      <button id="btnClear">기록 지우기</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="grid">
+    <section id="faceCard" class="card c4">
+      <div class="label">지금 얼굴</div>
+      <div id="face" class="big">-</div>
+      <div class="sub" id="faceSince">&nbsp;</div>
+    </section>
+    <section class="card c4">
+      <div class="label">상태</div>
+      <div id="state" class="big">-</div>
+      <div class="sub" id="stateDesc">&nbsp;</div>
+    </section>
+    <section class="card c4">
+      <div class="label">앉은 시간 (시연 모드 기준 추정)</div>
+      <div id="sit" class="big num">0초</div>
+      <div class="sub" id="nextStage">&nbsp;</div>
+    </section>
+
+    <section class="card c12">
+      <div class="label">조르기 단계 (시연 모드: 10초 · 15초 · 18초 · 55초)</div>
+      <div class="timeline" id="timeline">
+        <div class="track"></div><div class="fill" id="fill"></div>
+      </div>
+    </section>
+
+    <section class="card c8">
+      <div class="label">최근 60초 얼굴 보임 (1칸 = 1초)</div>
+      <div class="strip" id="strip"></div>
+      <div class="stats">
+        <div><span class="label">보인 비율</span><b id="ratio" class="num">-</b></div>
+        <div><span class="label">놓친 횟수 (보임 → 안 보임)</span><b id="drops" class="num">0</b></div>
+        <div><span class="label">가장 길게 놓친 시간</span><b id="longest" class="num">0초</b></div>
+      </div>
+    </section>
+    <section class="card c4 help">
+      <div class="label">쓰는 법</div>
+      <ol>
+        <li>Hiwonder 편집기를 닫고 MechDog를 USB로 꽂기</li>
+        <li><b>연결</b> → <code>USB-SERIAL CH340</code> 고르기</li>
+        <li><b>MechDog 재시작</b>을 누르면 처음부터 기록</li>
+        <li>놓친 횟수가 많으면 렌즈 각도·거리 조정</li>
+      </ol>
+    </section>
+
+    <section class="card c12">
+      <div class="label">장면 기록</div>
+      <ul class="log" id="events"></ul>
+    </section>
+
+    <section class="card c12">
+      <details>
+        <summary>MechDog 출력 원문</summary>
+        <pre id="raw"></pre>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+const DEMO_STAGES = [10, 15, 18, 55];
+const STAGE_LABEL = ["바라보기", "놀자", "앞발", "시무룩"];
+const STATE_KO = {
+  IDLE: ["대기", "아무도 없음, 얼굴을 기다리는 중"],
+  SITTING: ["앉아 있음", "앉은 시간을 세는 중"],
+  NAGGING: ["조르는 중", "손을 대면 기다려, 15초 비우면 기지개"],
+  WAITING: ["기다려", "손을 대서 엎드려 기다리는 중"],
+  SULKING: ["시무룩", "계속 무시해서 엎드림"],
+  AWAY: ["자리 비움", "돌아와 앉으면 반기기"]
+};
+const EVENT_KO = {
+  sit_start: "얼굴 보임 → 앉은 시간 세기 시작",
+  stage1_look: "1단계: 서서 바라보기",
+  stage2_play_pose: "2단계: 놀자 자세 + 발 구르기",
+  stage3_come_and_paw: "3단계: 걸어와 앞발 들기",
+  stage4_sulk: "시무룩",
+  wait_start: "손 인식 → 엎드려 기다리기",
+  wait_end: "기다리기 끝 → 다시 조르기",
+  hand_ignored: "두 번째 손 → 무시하고 계속 조름",
+  stretch_together: "자리 비움 → 같이 기지개",
+  greet: "돌아옴 → 반기기",
+  got_up_quiet: "조르기 전에 자리 뜸 → 처음부터",
+  "battery low (demo)": "배터리 부족 장면",
+  "demo end": "시연 끝 (전원을 껐다 켜면 다시 시작)"
+};
+
+const $ = id => document.getElementById(id);
+let port = null, reader = null, buf = "";
+let face = null, faceSince = 0, state = null;
+let sitBase = 0, sitAt = 0, counting = false;
+let stagesHit = new Set();
+const history = [];               // {t, face}
+let drops = 0, lastNoFaceStart = 0, longest = 0;
+
+if (!("serial" in navigator)) {
+  showBanner("이 브라우저는 USB 연결(Web Serial)을 지원하지 않아요. 크롬이나 엣지로 열어 주세요.");
+  $("btnConnect").disabled = true;
+}
+
+function showBanner(msg) { $("banner").textContent = msg; $("banner").classList.add("show"); }
+function hideBanner() { $("banner").classList.remove("show"); }
+function now() { return Date.now() / 1000; }
+function clock() { return new Date().toLocaleTimeString("ko-KR", { hour12: false }); }
+
+function addEvent(text) {
+  const li = document.createElement("li");
+  li.innerHTML = `<time>${clock()}</time><span></span>`;
+  li.lastChild.textContent = text;
+  $("events").prepend(li);
+}
+
+function setFace(f) {
+  const t = now();
+  if (face === true && f === false) { drops++; lastNoFaceStart = t; }
+  if (face === false && f === true && lastNoFaceStart) { longest = Math.max(longest, t - lastNoFaceStart); lastNoFaceStart = 0; }
+  if (face === null && f === false) lastNoFaceStart = t;
+  if (f !== face) faceSince = t;
+  face = f;
+  const card = $("faceCard");
+  card.className = "card c4 " + (f ? "on" : "off");
+  $("face").textContent = f ? "보임" : "안 보임";
+}
+
+function setState(s, sit) {
+  state = s;
+  const [ko, desc] = STATE_KO[s] || [s, ""];
+  $("state").textContent = ko;
+  $("stateDesc").textContent = desc;
+  if (sit !== undefined) { sitBase = sit; sitAt = now(); }
+  counting = ["SITTING", "NAGGING", "SULKING"].includes(s);
+}
+
+function resetSit() { sitBase = 0; sitAt = now(); stagesHit.clear(); }
+
+function handleLine(line) {
+  line = line.trim();
+  if (!line) return;
+  const raw = $("raw");
+  raw.textContent += line + "\n";
+  if (raw.textContent.length > 20000) raw.textContent = raw.textContent.slice(-15000);
+  raw.scrollTop = raw.scrollHeight;
+
+  let m = line.match(/^(face|no face)\s+state\s*=\s*(\w+)\s+sit\s*=\s*(\d+)/);
+  if (m) { setFace(m[1] === "face"); setState(m[2], +m[3]); return; }
+
+  if (line.startsWith("sit_dog start")) {
+    hideBanner(); resetSit(); setState("IDLE", 0);
+    addEvent("시연 프로그램 시작 (" + line.replace("sit_dog start", "").trim() + ")");
+    return;
+  }
+  if (line.startsWith("camera read error")) {
+    showBanner("카메라를 못 찾아요 (" + line + "). 카메라 케이블이 몸통 1번 칸에 꽂혔는지, 카메라에 얼굴 인식 프로그램이 들어 있는지 확인하세요.");
+    addEvent("카메라 에러");
+    return;
+  }
+  if (EVENT_KO[line]) {
+    addEvent(EVENT_KO[line]);
+    const st = ["stage1_look", "stage2_play_pose", "stage3_come_and_paw", "stage4_sulk"].indexOf(line);
+    if (st >= 0) { stagesHit.add(st); setState(st === 3 ? "SULKING" : "NAGGING"); }
+    if (line === "sit_start") { resetSit(); setState("SITTING", 0); }
+    if (line === "wait_start") setState("WAITING");
+    if (line === "wait_end") setState("NAGGING");
+    if (line === "stretch_together") setState("AWAY");
+    if (line === "greet" || line === "got_up_quiet") { resetSit(); setState(line === "greet" ? "SITTING" : "IDLE", 0); }
+    return;
+  }
+  if (/error|Traceback/i.test(line)) addEvent("에러: " + line);
+}
+
+function tick() {
+  const t = now();
+  // sit time (seconds) estimated between prints
+  const sit = counting && face ? sitBase + (t - sitAt) : sitBase;
+  if (!(counting && face)) { sitBase = sit; sitAt = t; }
+  $("sit").textContent = Math.floor(sit) + "초";
+  const next = DEMO_STAGES.findIndex((s, i) => !stagesHit.has(i) && s > sit);
+  $("nextStage").textContent = state === "WAITING" ? "기다리는 동안은 시간이 안 늘어요"
+    : next >= 0 ? `${STAGE_LABEL[next]}까지 ${Math.max(0, Math.ceil(DEMO_STAGES[next] - sit))}초` : " ";
+  const max = DEMO_STAGES[DEMO_STAGES.length - 1];
+  $("fill").style.width = Math.min(100, sit / max * 100) + "%";
+  document.querySelectorAll(".mark").forEach((el, i) => el.classList.toggle("hit", stagesHit.has(i)));
+  $("faceSince").textContent = face === null ? " " : `${Math.floor(t - faceSince)}초째 ${face ? "보이는 중" : "안 보이는 중"}`;
+
+  // 60 s strip
+  if (face !== null) history.push({ t, face });
+  while (history.length && history[0].t < t - 60) history.shift();
+  const cells = [];
+  let seen = 0, total = 0;
+  for (let s = 59; s >= 0; s--) {
+    const slot = history.filter(h => h.t >= t - s - 1 && h.t < t - s);
+    if (!slot.length) { cells.push('<span class="u"></span>'); continue; }
+    const y = slot.filter(h => h.face).length >= slot.length / 2;
+    total++; if (y) seen++;
+    cells.push(`<span class="${y ? "y" : "n"}"></span>`);
+  }
+  $("strip").innerHTML = cells.join("");
+  $("ratio").textContent = total ? Math.round(seen / total * 100) + "%" : "-";
+  $("drops").textContent = drops;
+  const cur = face === false && lastNoFaceStart ? t - lastNoFaceStart : 0;
+  $("longest").textContent = Math.floor(Math.max(longest, cur)) + "초";
+}
+
+function buildTimeline() {
+  const max = DEMO_STAGES[DEMO_STAGES.length - 1];
+  DEMO_STAGES.forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "mark" + (i % 2 ? " low" : "") + (i === DEMO_STAGES.length - 1 ? " end" : "");
+    el.style.left = (s / max * 100) + "%";
+    el.textContent = `${s}초 ${STAGE_LABEL[i]}`;
+    $("timeline").appendChild(el);
+  });
+}
+
+async function connect() {
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) {
+    showBanner("연결 실패: " + e.message + " (Hiwonder 편집기나 다른 탭이 COM 포트를 쓰고 있으면 닫고 다시 하세요)");
+    return;
+  }
+  hideBanner();
+  $("conn").textContent = "연결됨"; $("conn").classList.add("live");
+  $("btnConnect").disabled = true; $("btnRestart").disabled = false;
+  addEvent("MechDog 연결");
+  const decoder = new TextDecoderStream();
+  port.readable.pipeTo(decoder.writable).catch(() => {});
+  reader = decoder.readable.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop();
+      lines.forEach(handleLine);
+    }
+  } catch (e) {
+    showBanner("연결이 끊겼어요: " + e.message);
+  }
+  $("conn").textContent = "연결 안 됨"; $("conn").classList.remove("live");
+  $("btnConnect").disabled = false; $("btnRestart").disabled = true;
+}
+
+async function restart() {
+  if (!port) return;
+  // pulse RTS (EN) to reset the board, same as the Hiwonder tools
+  await port.setSignals({ dataTerminalReady: false, requestToSend: true });
+  await new Promise(r => setTimeout(r, 200));
+  await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+  addEvent("MechDog 재시작");
+}
+
+$("btnConnect").onclick = connect;
+$("btnRestart").onclick = restart;
+$("btnClear").onclick = () => {
+  $("events").innerHTML = ""; $("raw").textContent = "";
+  history.length = 0; drops = 0; longest = 0; lastNoFaceStart = face === false ? now() : 0;
+};
+buildTimeline();
+setInterval(tick, 250);
+</script>
+</body>
+</html>
