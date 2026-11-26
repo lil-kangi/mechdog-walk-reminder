@@ -4,10 +4,12 @@ from motion import play, setup, wait_steady, play_safe
 
 # repeat one motion TIMES times and count (motion test, WBS 4.1.3)
 # MOTION: "stand", "down", "playbow", "paws", "welcome", "stretch"
-MOTION = "welcome"
+MOTION = "stand"
 TIMES = 10
 GAP = 2        # seconds between tries
+WALK_BACK = True  # paws: walk back after each try (stays on the desk)
 
+time.sleep(2)  # tilt sensor needs time after reset
 mechdog = MechDog()
 setup(mechdog)
 time.sleep(1)
@@ -30,6 +32,15 @@ def one_try():
         t1 = play_safe("paw_a", 18)
         t2 = play_safe("paw_a", 18)
         print("  worst tilt", int(max(t1, t2)))
+        if WALK_BACK:
+            mechdog.set_default_pose(duration = 500)
+            time.sleep(1)
+            try:
+                mechdog.move(-80, 0)    # walk back so it does not reach the desk edge
+                time.sleep(0.5)
+            finally:
+                mechdog.move(0, 0)
+            time.sleep(1)
     elif MOTION == "stretch":
         mechdog.set_default_pose(duration = 500)
         time.sleep(1)
