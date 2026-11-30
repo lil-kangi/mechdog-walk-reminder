@@ -6,6 +6,7 @@
 | 발표 | 12/10, 온라인, 7분 |
 | 발표 구성 | 시연 영상 포함<br>팀 시연 + 개인 역할 설명 |
 | 제출 방법 | 추후 안내 (미확인) |
+| GitHub | [https://github.com/lil-kangi/mechdog-walk-reminder](https://github.com/lil-kangi/mechdog-walk-reminder) (공개) |
 
 - 평가 방향: 완성도보다
 - "문제를 정확히 정의하고 시도와 실패를 설명할 수 있는가"
@@ -38,7 +39,7 @@
 | 9 | 설계 | [소리·표정 목록](../05_설계/소리표정목록.md) |
 | 10 | 테스트 | [테스트 계획서](../07_테스트/테스트계획서.md) |
 | 11 | 테스트 | [테스트 결과서](../07_테스트/테스트결과서.md) |
-| 12 | 끝 | GitHub 저장소 링크 (코드 + README) |
+| 12 | 끝 | GitHub 저장소 링크 (코드 + README)<br>https://github.com/lil-kangi/mechdog-walk-reminder |
 
 &nbsp;
 
