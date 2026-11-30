@@ -38,6 +38,9 @@ WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
 SOUND_VOLUME = 90 # Aram's MP3 is heard only at about 90 (11/20). 0 = Yuna's volumes as is
+VOICE = True      # short voice after the dog sound, so people know what the dog wants (mentor 11/27).
+                  # Needs 0008-0015.mp3 on the TF card. A MechDog without them: set False (dog sounds only).
+VOICE_GAP = 1.0   # seconds of dog sound before the voice starts
 LOW_BATTERY_MIN = 100  # battery scene this many minutes after power on (0 = off).
                        # Battery test 11/24: full charge lasted about 125 min -> 100 min = about 20% left.
                        # Voltage can not be used: with the dot matrix in slot 3, Battery_power() is always 12432 (11/25).
@@ -277,12 +280,23 @@ FALLBACK = {
 }
 
 
+# scene -> voice file on the TF card, played after the dog sound (VOICE = True)
+# 8 master!, 9 let's play, 10 let's go for a walk, 11 hmph I'm upset,
+# 12 I will wait, 13 let's move, 14 welcome back, 15 I'm hungry
+VOICE_FOR_SCENE = {"look": 8, "play_pose": 9, "come_and_paw": 10, "sulk": 11,
+                   "hand": 12, "stretch": 13, "welcome": 14, "battery": 15}
+
+
 def show_scene(scene):
-    # sound + face first, then the motion
+    # sound + face first, then the voice, then the motion
     if react is None or scene is None:
         return
     try:
         react(scene)
+        n = VOICE_FOR_SCENE.get(scene)
+        if VOICE and n:
+            time.sleep(VOICE_GAP)
+            sound_face.say(n)
     except Exception as e:
         print("sound/face error:", e)   # keep nagging even if MP3/dot fails
 
