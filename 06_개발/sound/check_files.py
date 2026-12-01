@@ -3,8 +3,8 @@
 # numbers from the PC copy, change them when the files change
 EXPECT = {
     "dog_faces.py": 1527,
-    "sound_face.py": 1514,
-    "dog_moves.py": 1404,
+    "sound_face.py": 1575,
+    "dog_moves.py": 1461,
     "motion.py": 2507,
     "demo_scenes.py": 2479,
 }

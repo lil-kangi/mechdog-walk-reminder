@@ -14,7 +14,7 @@ SHIFT_2 = [2122, 1764, 2214, 1760, 1032, 1542, 963, 1542]
 UP_2 = [2123, 1769, 2216, 1769, 1950, 1850, 968, 1548]   # lower: this side tilted 15~16 deg
 
 MOVES = {
-"stand": [(500, STAND)],
+"stand": [(1500, STAND)],   # slow stand up (looked like a sudden jump at 500 ms)
 "down": [(500, STAND), (1000, DOWN)],
 "playbow": [(500, STAND), (800, BOW)],
 "stomp": [(300, BOW_R), (300, BOW), (300, BOW_L), (300, BOW)],
