@@ -184,8 +184,8 @@ mechdog = MechDog()
 cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
 sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic
 time.sleep(2)
-mechdog.set_default_pose()
-time.sleep(1)
+mechdog.set_default_pose(duration = 1500)   # slow first stand at power on
+time.sleep(2)
 
 cam_error_shown = False
 hand_hits = []
