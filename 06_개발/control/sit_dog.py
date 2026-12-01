@@ -58,7 +58,7 @@ WAIT_TIME = 15 * UNIT
 # Demo sulk 55: the paw (walk + steady + paw twice + bark) takes about 20 s,
 # then stand about 15 s for the hand (11/26 real test: with 30 or 40 there was no time)
 if DEMO:
-    STAGE_TIMES = [10, 15, 18, 55]
+    STAGE_TIMES = [10, 25, 40, 80]
     WAIT_TIME = 10
     AWAY_RESET = 15      # shorter than 15 s: short camera misses look like "got up"
 

@@ -80,15 +80,15 @@ run("R7. empty desk", [(40 * M, A, N)], [], S)
 sit_logic.use_demo()
 D = 1
 run("D1. demo scenes 1-6: nag, hand after paw, wait, 2nd hand, leave, come back",
-    [(20, F, N), (3, F, H), (10, A, N), (3, F, N), (3, F, H), (20, A, N), (3, F, N)],
+    [(42, F, N), (3, F, H), (10, A, N), (3, F, N), (3, F, H), (20, A, N), (3, F, N)],
     ["sit_start", "stage1_look", "stage2_play_pose", "stage3_come_and_paw", "wait_start", "wait_end",
      "hand_ignored", "stretch_together", "greet", "sit_start"], D)
 run("D2. camera misses the face 8 s at a time while nagging -> no stretch (11/20 real test)",
     [(12, F, N), (8, A, N), (2, F, N), (8, A, N), (2, F, N), (8, A, N), (2, F, N),
-     (8, A, N), (2, F, N), (8, A, N), (2, F, N)],   # 62 s: sulk is at 55 s (11/26)
+     (8, A, N), (2, F, N), (8, A, N), (2, F, N), (8, A, N), (2, F, N), (8, A, N), (2, F, N)],   # 82 s: sulk is at 80 s
     ["sit_start", "stage1_look", "stage2_play_pose", "stage3_come_and_paw", "stage4_sulk"], D)
 run("D3. hand early, right after stage 1 -> wait first, other stages after (11/23 real test)",
-    [(11, F, N), (3, F, H), (10, A, N), (12, F, N)],
+    [(11, F, N), (3, F, H), (10, A, N), (28, F, N)],
     ["sit_start", "stage1_look", "wait_start", "wait_end", "stage2_play_pose", "stage3_come_and_paw"], D)
 run("D4. leave before nagging -> quiet", [(5, F, N), (16, A, N)],
     ["sit_start", "got_up_quiet"], D)
