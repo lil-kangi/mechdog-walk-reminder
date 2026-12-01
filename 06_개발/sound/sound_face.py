@@ -6,9 +6,9 @@ from dog_faces import FACES
 # MP3 module: body slot 2 = IIC(1), dot matrix: body slot 3
 BRIGHTNESS = 1
 VOLUME = 90
-VOLUME_BY_SOUND = {1: 90, 2: 90, 3: 90, 4: 90, 5: 90, 6: 90, 7: 90}
+VOLUME_BY_SOUND = {1: 90, 2: 90, 3: 90, 4: 90, 5: 90, 6: 90, 7: 90, 25: 90}
 
-# sounds: 1 whine, 2 bark, 3 welcome, 4 sulk, 5 yawn, 6 pant, 7 sniff
+# sounds: 1 happy bark, 2 bark x3 + x2, 3 welcome bark, 4 sulk whine, 5 yawn, 6 short pant, 7 puppy whine, 25 tired groan
 # scene: (sound, face), None = no sound
 SCENES = {
 "wait": (None, "basic"),
@@ -19,7 +19,7 @@ SCENES = {
 "hand": (6, "closed"),
 "stretch": (5, "squeeze"),
 "welcome": (3, "smile"),
-"battery": (1, "tired"),
+"battery": (25, "tired"),
 }
 
 i2c1 = Hiwonder_IIC.IIC(1)
