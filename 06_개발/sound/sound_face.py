@@ -5,8 +5,8 @@ from dog_faces import FACES
 
 # MP3 module: body slot 2 = IIC(1), dot matrix: body slot 3
 BRIGHTNESS = 1
-VOLUME = 30
-VOLUME_BY_SOUND = {1: 35, 2: 26, 3: 35, 4: 90, 5: 50, 6: 90, 7: 50}
+VOLUME = 90
+VOLUME_BY_SOUND = {1: 90, 2: 90, 3: 90, 4: 90, 5: 90, 6: 90, 7: 90}
 
 # sounds: 1 whine, 2 bark, 3 welcome, 4 sulk, 5 yawn, 6 pant, 7 sniff
 # scene: (sound, face), None = no sound
