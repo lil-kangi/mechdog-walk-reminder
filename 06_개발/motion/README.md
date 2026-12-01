@@ -11,6 +11,7 @@
 | `autostart_on.py` | 전원만 켜면 `sit_dog.py`가 시작되게 함 (원래 `main.py`는 `main_backup.py`로 백업) |
 | `autostart_off.py` | 원래 `main.py`로 되돌림 (앱 조종이 다시 됨) |
 | `demo_scenes.py` | 대비용 시연: 카메라 없이 장면 1~6을 순서대로 (동작+소리+표정), `USE_HAND = True`면 초음파에 손 댈 때마다 다음 장면 |
+| `무대세팅.md` | 시연 무대 배치 (노트북, MechDog 자리, 촬영 카메라, 스피커 끄기)와 사진 (`images/`) |
 
 &nbsp;
 
