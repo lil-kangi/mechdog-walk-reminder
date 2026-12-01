@@ -363,6 +363,7 @@ def on_event(ev):
             time.sleep(WALK_S)
             mechdog.move(0, 0)
         paw_twice()
+        move("stand")                  # stand up again: after the paw the camera lost the face 2 of 2 (12/1)
     elif ev == "stage4_sulk":          # still ignored
         move("down")
     elif ev == "wait_start":           # hand -> lie down and wait
