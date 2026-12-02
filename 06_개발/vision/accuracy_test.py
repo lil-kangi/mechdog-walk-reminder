@@ -25,6 +25,11 @@ SAMPLE_MS = 300
 FIRST_S = 10          # sit: face must be seen within this many seconds
 MISS_S = 15           # sit: losing the face this long = "got up" in demo mode (AWAY_RESET)
 POSE = "down"         # "down" = lie down like when counting (Yuna's motion), "stand" = default pose
+USE_BODY = False      # True = same as sit_dog USE_BODY: after the first face, an ultrasonic reading
+                      # BODY_MIN_CM..BODY_MAX_CM within BODY_HOLD_MS also counts as "there" (12/2)
+BODY_MIN_CM = 35
+BODY_MAX_CM = 75
+BODY_HOLD_MS = 5000
 
 # Body slot number -> number for Hiwonder_IIC.IIC() (they are swapped)
 SLOT_TO_IIC = {1: 2, 2: 1}
@@ -33,6 +38,7 @@ ESP32CAM_ADDR = 0x52
 ESP32CAM_FACE = 0x01
 
 cam = Hiwonder_IIC.IIC(SLOT_TO_IIC[CAM_SLOT])
+sonar = Hiwonder_IIC.I2CSonar(Hiwonder_IIC.IIC(1))   # built-in ultrasonic (USE_BODY)
 buzzer = Hiwonder.Buzzer()
 read_errors = 0
 
@@ -56,8 +62,27 @@ def read_face():
         return 0
 
 
-def record(seconds):
+body_at = None
+
+
+def body_near():
+    # True if the ultrasonic saw something BODY_MIN_CM..BODY_MAX_CM within BODY_HOLD_MS
+    global body_at
+    try:
+        d = sonar.getDistance()
+    except Exception:
+        d = 0
+    now = time.ticks_ms()
+    if BODY_MIN_CM <= d <= BODY_MAX_CM:
+        body_at = now
+    return body_at is not None and time.ticks_diff(now, body_at) <= BODY_HOLD_MS
+
+
+def record(seconds, sitting=False):
     # returns (first face time s or -1, longest miss s after the first face, frames seen, frames total)
+    # sitting=True: the dog already thinks someone sits (leave phase), so the body counts from the start
+    global body_at
+    body_at = None
     start = time.ticks_ms()
     first = -1
     last = None
@@ -67,7 +92,12 @@ def record(seconds):
     while time.ticks_diff(time.ticks_ms(), start) < seconds * 1000:
         t = time.ticks_diff(time.ticks_ms(), start) / 1000
         n += 1
-        if read_face():
+        there = read_face()
+        if there and first < 0:
+            sitting = True
+        if USE_BODY and body_near() and sitting:
+            there = 1
+        if there:
             seen += 1
             if first < 0:
                 first = t
@@ -110,7 +140,7 @@ if ESP32CAM_ADDR not in cam.scan():
     raise SystemExit("CAMERA NOT FOUND: check the 4-pin cable (camera box <-> body slot %d)" % CAM_SLOT)
 read_face()   # first read can be wrong, skip it
 
-save("==== UT-01 %s, pose %s, %d trials ====" % (CONDITION, POSE, TRIALS))
+save("==== UT-01 %s, pose %s, %d trials, body %s ====" % (CONDITION, POSE, TRIALS, "on" if USE_BODY else "off"))
 sit_ok = 0
 leave_ok = 0
 for r in range(TRIALS):
@@ -120,7 +150,7 @@ for r in range(TRIALS):
     s_ok = 0 <= first <= FIRST_S and miss < MISS_S
     beep(2)
     time.sleep(GAP_S)
-    first2, miss2, seen2, n2 = record(ABSENT_S)
+    first2, miss2, seen2, n2 = record(ABSENT_S, sitting=s_ok)
     l_ok = seen2 == 0
     sit_ok += s_ok
     leave_ok += l_ok
