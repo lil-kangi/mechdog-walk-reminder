@@ -349,7 +349,8 @@ def paw_twice():
         try:
             wait_steady()
             play_safe("paw_a", PAW_TILT)
-            bark()
+            if not VOICE:
+                bark()             # with VOICE the bark cut voice 0010 in the middle (Yuna 12/2): the scene already barked
             play_safe("paw_a", PAW_TILT)
             return
         except Exception as e:
