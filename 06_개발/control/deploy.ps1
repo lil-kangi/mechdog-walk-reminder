@@ -94,7 +94,8 @@ function Test-Files {
     foreach ($f in $Files) {
         $name = Split-Path -Leaf $f
         $sha = Get-Sha (Get-Bytes $f)
-        $code = "import gc, hashlib, ubinascii`ngc.collect()`ntry:`n    d = open('$name', 'rb').read()`n    print('R', len(d), ubinascii.hexlify(hashlib.sha256(d).digest()).decode())`nexcept Exception as e:`n    print('R missing')`n"
+        # read in 1 KB pieces: reading a 16 KB file at once ran out of memory and showed a false DIFF (12/2)
+        $code = "import gc, hashlib, ubinascii`ngc.collect()`ntry:`n    f = open('$name', 'rb')`n    h = hashlib.sha256()`n    n = 0`n    while True:`n        c = f.read(1024)`n        if not c:`n            break`n        n += len(c)`n        h.update(c)`n    f.close()`n    print('R', n, ubinascii.hexlify(h.digest()).decode())`nexcept Exception as e:`n    print('R missing')`n"
         $out = Invoke-Device $code
         if ($out -match "R (\d+) ([0-9a-f]{64})" -and $Matches[2] -eq $sha) {
             Write-Host ("OK      {0} ({1} bytes)" -f $name, $Matches[1])

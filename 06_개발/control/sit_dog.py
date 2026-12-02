@@ -45,7 +45,7 @@ LOW_BATTERY_MIN = 100  # battery scene this many minutes after power on (0 = off
                        # Battery test 11/24: full charge lasted about 125 min -> 100 min = about 20% left.
                        # Voltage can not be used: with the dot matrix in slot 3, Battery_power() is always 12432 (11/25).
                        # So start with a full charge.
-BATTERY_DEMO_S = 2  # DEMO only: battery scene this many s after greet, then the demo ends (0 = off, Yuna 11/24)
+BATTERY_DEMO_S = 8  # DEMO only: battery scene this many s after greet, then the demo ends (0 = off, team timetable 12/2)
 
 # ---------------- judge (copy of sit_logic.py) ----------------
 AWAY_RESET = 30          # face not seen this long -> owner got up (always seconds)
@@ -55,11 +55,11 @@ STAGE_NAMES = ["look", "play_pose", "come_and_paw", "sulk"]
 WAIT_TIME = 15 * UNIT
 
 # Demo times in seconds (only in this file, not in sit_logic.py)
-# Demo sulk 55: the paw (walk + steady + paw twice + bark) takes about 20 s,
-# then stand about 15 s for the hand (11/26 real test: with 30 or 40 there was no time)
+# Team timetable 12/2. Sulk 60: the paw (walk + steady + paw twice + bark, from 22 s) takes
+# about 20 s, then about 15 s for the hand (11/26 real test: with 30 or 40 there was no time)
 if DEMO:
-    STAGE_TIMES = [10, 15, 18, 55]
-    WAIT_TIME = 10
+    STAGE_TIMES = [8, 14, 22, 60]
+    WAIT_TIME = 20
     AWAY_RESET = 15      # shorter than 15 s: short camera misses look like "got up"
 
 IDLE = "IDLE"
@@ -281,20 +281,22 @@ FALLBACK = {
 
 
 # scene -> voice file on the TF card, played after the dog sound (VOICE = True)
-# 8 master!, 9 let's play, 10 let's go for a walk, 11 hmph I'm upset,
-# 12 I will wait, 13 let's move, 14 welcome back, 15 I'm hungry
+# Team timetable 12/2 (one voice per scene): 8 "it's 25 min", 9 "30 min, stand up together?",
+# 10 "32 min, hand if you need more time", 11 "you never got up", 12 "I will wait 15 more min",
+# 13 "well done, stretch together", 14 "welcome back", 15 "I'm hungry, charge me"
 VOICE_FOR_SCENE = {"look": 8, "play_pose": 9, "come_and_paw": 10, "sulk": 11,
                    "hand": 12, "stretch": 13, "welcome": 14, "battery": 15}
+NO_VOICE_EVENTS = ("wait_end",)   # nag again after waiting: same face/sound, but not "it's 25 min" again
 
 
-def show_scene(scene):
+def show_scene(scene, voice=True):
     # sound + face first, then the voice, then the motion
     if react is None or scene is None:
         return
     try:
         react(scene)
         n = VOICE_FOR_SCENE.get(scene)
-        if VOICE and n:
+        if VOICE and voice and n:
             time.sleep(VOICE_GAP)
             sound_face.say(n)
     except Exception as e:
@@ -348,7 +350,7 @@ def rest():
 
 def on_event(ev):
     print(ev)
-    show_scene(SCENE_FOR_EVENT.get(ev))
+    show_scene(SCENE_FOR_EVENT.get(ev), voice=ev not in NO_VOICE_EVENTS)
     if ev == "stage1_look":            # 25 min: stand still and look
         move("stand")
     elif ev == "stage2_play_pose":     # 30 min: play pose + stomp
@@ -414,7 +416,10 @@ while True:
         print("face" if face else "no face", " state =", judge.state, " sit =", int(judge.sit_time(now)))
         last_seen_print = face
 
-    for ev in judge.update(face, hand, now):
+    # DEMO: after greet only wait for the battery scene. Without this, stage 1 (8 s) came
+    # at the same time as the battery scene (8 s after greet) and "it's 25 min" played again (12/2)
+    events = [] if battery_demo_at else judge.update(face, hand, now)
+    for ev in events:
         on_event(ev)
         if DEMO and BATTERY_DEMO_S and ev == "greet":
             battery_demo_at = time.time() + BATTERY_DEMO_S
