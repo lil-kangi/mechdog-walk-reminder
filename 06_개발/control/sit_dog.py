@@ -34,6 +34,13 @@ HAND_CM = 20    # hand closer than this to the ultrasonic eyes = hand. Flat palm
                 # than 16-17 cm -> 15 missed all (0/5), 20 got 3/5. No hand: never under 20 (min 21).
 HAND_HITS = 3   # hand = this many near readings ...
 HAND_WINDOW_MS = 5000  # ... within the last 5 s (readings come and go, Yuna 11/24)
+USE_BODY = True # after the first face, an ultrasonic reading BODY_MIN_CM..BODY_MAX_CM within BODY_HOLD_MS
+                # also counts as "still there" (head down / turned: the camera finds only front faces).
+                # 12/2 test: head down 50% -> 90%. A person sitting read 48-63 cm, an empty chair nothing.
+                # Starting still needs a face (a wall or monitor must not start the nagging). False = face only
+BODY_MIN_CM = 35
+BODY_MAX_CM = 75
+BODY_HOLD_MS = 5000
 WALK_S = 0.5    # stage 3 walk time. 0 = no walk (narrow desk), 0.5 s = about 10 cm (demo),
                 # 1 s = about 20 cm (11/18 meeting), 2 s = about 30 cm
 REST_POSE = "down"  # pose while counting: "down" (Yuna) or "stand" (if the camera misses the face)
@@ -212,16 +219,27 @@ def read_hand():
     # A fail (6553.5) is NOT a hand: the sonar fails even with nobody there (11/23).
     # Near readings come and go, so count them in a time window (Yuna 11/24:
     # no hand 30 tries -> 0 near readings, hand 10 cm -> 19 in a row).
+    global body_at
     try:
         d = sonar.getDistance()
     except Exception:
         d = 0
     t = time.ticks_ms()
+    if BODY_MIN_CM <= d <= BODY_MAX_CM:
+        body_at = t                  # a body in front (used by body_near, USE_BODY)
     if 0 < d < HAND_CM:
         hand_hits.append(t)
     while hand_hits and time.ticks_diff(t, hand_hits[0]) > HAND_WINDOW_MS:
         hand_hits.pop(0)
     return len(hand_hits) >= HAND_HITS
+
+
+body_at = None
+
+
+def body_near():
+    # True if read_hand() saw something BODY_MIN_CM..BODY_MAX_CM within BODY_HOLD_MS
+    return body_at is not None and time.ticks_diff(time.ticks_ms(), body_at) <= BODY_HOLD_MS
 
 
 def do_action(name, wait):
@@ -331,7 +349,8 @@ def paw_twice():
         try:
             wait_steady()
             play_safe("paw_a", PAW_TILT)
-            bark()
+            if not VOICE:
+                bark()             # with VOICE the bark cut voice 0010 in the middle (Yuna 12/2): the scene already barked
             play_safe("paw_a", PAW_TILT)
             return
         except Exception as e:
@@ -411,6 +430,9 @@ while True:
     now = time.time()
     face = read_face()
     hand = read_hand()
+    # USE_BODY: no face, but someone already sits and the ultrasonic sees a body -> still there
+    if USE_BODY and not face and judge.state in (SITTING, NAGGING, SULKING) and body_near():
+        face = True
 
     if face != last_seen_print:
         print("face" if face else "no face", " state =", judge.state, " sit =", int(judge.sit_time(now)))
@@ -423,6 +445,11 @@ while True:
         on_event(ev)
         if DEMO and BATTERY_DEMO_S and ev == "greet":
             battery_demo_at = time.time() + BATTERY_DEMO_S
+    # While the dog moves (the paw takes about 20 s) the camera can not watch the owner.
+    # Do not count that time as "face not seen": start the AWAY_RESET count again after the motion.
+    # Without this, one miss right after the paw = "got up" at once (12/2, 1 of 3 demo runs)
+    if events and judge.state in (SITTING, NAGGING, SULKING) and judge.last_seen is not None:
+        judge.last_seen = max(judge.last_seen, time.time())
 
     if battery_demo_at and time.time() >= battery_demo_at:
         battery_demo_at = 0
