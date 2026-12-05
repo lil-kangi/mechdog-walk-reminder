@@ -154,6 +154,8 @@ play("down")       # lie down while counting
 
 **5. 배터리 부족 (기준 전압은 배터리 실측 후)**
 
+- → 11/25 바뀜: 도트 화면을 꽂으면 전압이 늘 같은 값으로 읽혀서, 전압 대신 **켜고 100분 뒤** 배터리 장면 (control 코드 `LOW_BATTERY_MIN = 100`)
+
 ```python
 LOW_MV = 0         # set after battery test (11/22~23)
 
@@ -197,6 +199,7 @@ def read_hand():
 
 `LOW_MV = 0`이면 배터리 장면이 안 나와서 11/21 시연 때 안 보였음. 시연 모드에서는 반기기 2초 뒤에 일부러 띄우고 시연을 끝낸다.
 (11/23에는 8초 뒤였는데, 앉은 시간이 반기기 시작부터 세져서 10초째 바라보기와 겹치고 바로 낑낑으로 넘어감)
+- → 12/2 바뀜: 팀 시간표에 맞춰 반기기 **8초 뒤**로 (반기기 뒤에는 배터리 장면까지 조르기를 쉬어서 겹치지 않음, control 코드 `BATTERY_DEMO_S = 8`)
 
 ```python
 BATTERY_DEMO_S = 2      # DEMO only: battery scene this many s after greet, then the demo ends (0 = off)
