@@ -63,7 +63,7 @@ face("smile")     # face only
 | `sulk` | 계속 무시 | 0004 서운한 낑 | `sad` 시무룩 |
 | `hand` | 손 대기 → 기다려 | 0006 짧은 헥헥 | `closed` 감은 눈 |
 | `stretch` | 일어남 → 기지개 | 0005 하품 | `squeeze` 질끈 감은 눈 |
-| `welcome` | 돌아와 앉음 | 0003 신나게 짖음 | `smile` 웃는 눈 |
+| `welcome` | 돌아와 앉음 | 0003 신나게 짖음 | `smile` 하트 눈 |
 | `battery` | 배터리 부족 | 0025 끙 | `tired` 지친 눈 (X_X) |
 
 - `look`, `play_pose`, `come_and_paw`, `sulk`는 control 코드의 단계 이름과 같게 맞춤
