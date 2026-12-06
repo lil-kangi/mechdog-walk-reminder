@@ -79,6 +79,8 @@ play("down")        # wait / battery low: lie down
 
 `06_개발/control/sit_dog.py`에 동작·소리·표정을 넣는 방법. AI 도구에 "motion README의 합치기 보고 sit_dog.py에 넣어 줘"라고 하면 이 절을 보고 넣으면 된다.
 
+- 11/20에 합칠 때 쓴 안내라 아래 코드는 그때 값이다. **지금 코드는 `control/sit_dog.py`가 기준** (32분째 0.5초 걷기, 말소리를 켜면 발 사이 짖기 없음, 손 기준 20cm, 배터리 장면은 켜고 100분 뒤 · 시연은 반기기 8초 뒤)
+
 **1. MechDog에 Download할 파일 (4개)**
 
 | 파일 | 폴더 |
@@ -174,6 +176,7 @@ if LOW_MV and Hiwonder.Battery_power() < LOW_MV:
 - 11/24: 그래도 앞발 뒤 손 대기가 자주 안 먹힘. 손이 잡혔다 끊겼다 해서 "2초 계속"을 못 채움 → **"5초 안에 15cm 안 값이 3번 잡히면 손"**으로 바꿈
   - 손 없이 30번: 15cm 안 값 0번 / 손 10cm 30번: 19번 연속 잡힘 (스피커 끈 뒤)
   - 가만히 대면 1~2초, 작게 쓰다듬어도 됨
+- → 11/26 바뀜: 엎드렸을 때는 손이 16~17cm보다 가까이 못 가서 기준을 **20cm**로 늘림 (손 없이 가장 가까운 값은 42cm라 착각 없음, [동작시험표](동작시험표.md) 2-1, control 코드 `HAND_CM = 20`)
 
 ```python
 HAND_HOLD = 0           # read_hand already needs 3 readings in 5 s
