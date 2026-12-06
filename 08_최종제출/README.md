@@ -41,7 +41,7 @@
 | 11 | 설계 | [소리·표정 목록](../05_설계/소리표정목록.md) |
 | 12 | 테스트 | [테스트 계획서](../07_테스트/테스트계획서.md) |
 | 13 | 테스트 | [테스트 결과서](../07_테스트/테스트결과서.md) |
-| 14 | 끝 | GitHub 저장소 링크 (코드 + README)<br>https://github.com/lil-kangi/mechdog-walk-reminder |
+| 14 | 끝 | GitHub 저장소 링크 (코드 + README)<br>https://github.com/lil-kangi/mechdog-walk-reminder<br>코드 설명: [control](../06_개발/control/README.md) (판단·시연·배포), [vision](../06_개발/vision/README.md) (얼굴 인식·정확도 시험), [motion](../06_개발/motion/README.md), [sound](../06_개발/sound/README.md) |
 
 &nbsp;
 
