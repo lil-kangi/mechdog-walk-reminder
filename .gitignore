@@ -11,3 +11,6 @@ desktop.ini
 ~$*
 __pycache__/
 *.pyc
+
+# 이전 양식 결과보고서.pdf는 파일만 두고 git에는 안 올림
+08_최종제출/결과보고서.pdf
